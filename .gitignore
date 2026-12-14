@@ -1,0 +1,25 @@
+# CMake ve derleme
+/out/
+/build/
+/build-*/
+/cmake-build-*/
+CMakeUserPresets.json
+
+# Yerel araçlar ve Python önbelleği
+.vs/
+.vscode/
+.idea/
+__pycache__/
+*.py[cod]
+
+# Ortam, anahtarlar ve geçici dosyalar
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.log
+Thumbs.db
+.DS_Store
