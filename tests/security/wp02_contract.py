@@ -1,13 +1,14 @@
 """Run explicitly with the WP02 branch available. This is NOT a full demo run."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 from engine import security, sim
-from engine.sim.inputs import load_inputs
+from engine.sim.inputs import Transmission, load_inputs
 from engine.sim.ports import Modules, load_modules
 from engine.sim.runner import INCOMPLETE, run
 
@@ -100,3 +101,25 @@ def test_wp02_runner_with_wp01_and_fixture_evidence(tmp_path, c0, c1, c2, policy
 
 def test_wp02_finds_public_functions(tmp_path):
     assert load_modules(tmp_path, allow_missing=True).security is security
+
+
+def test_late_f3_proof_reaches_only_the_intended_observer(tmp_path, policy):
+    """WP02's mini partition holds both source records until the 45 s cut."""
+    mini = Path(sim.__file__).resolve().parents[2] / "tests/sim/mini"
+    inputs = load_inputs(mini, allow_missing=True)
+    slot = {"obsId": "mini-pair", "t": 25_000, "observer": "USV-3", "claim": "demo"}
+    records = tuple(Transmission(slot["t"], slot["observer"], ("UAV-1",), dict(slot, value=v))
+                    for v in ("D", "N"))
+    fixtures = TestInputs()
+    modules = Modules(crypto=fixtures, evidence=fixtures, security=security)
+    result = run(replace(inputs, records=records, policy=policy), modules, tmp_path / "late")
+    assert result.status == INCOMPLETE
+    events = [json.loads(line) for line in result.replay_path.read_bytes().splitlines()]
+    changes = [e for e in events if e["type"] == "HistoryCorrection"
+               and e["payload"]["kind"] == "trust"]
+    assert [e["payload"]["affected_window"] for e in changes] == [5, 6, 7]
+    for e in changes:
+        assert (e["observer"], e["subject"], e["t"]) == ("UAV-1", "USV-3", 45_000)
+        assert e["payload"]["new"] == "Quarantined"
+        assert dict(e["payload"]["proof"]["records"]) == {"D": "mini-pair/D", "N": "mini-pair/N"}
+    assert not any(e["type"] == "TrustState" for e in events)

@@ -11,6 +11,15 @@ class Channel:
     clean: int = 0
     contradictions: tuple[Comparison, ...] = ()
     compatible: tuple[str, ...] = ()
+    changed_at: int = -1
+    basis: tuple[Comparison, ...] = ()
+    recovery_periods: tuple[tuple[int, int], ...] = ()
+
+    def eligible(self, window):
+        """A closed limit still excludes reports made for recovery only."""
+        return self.status != "Limited" and not any(
+            start <= window <= end for start, end in self.recovery_periods
+        )
 
 
 @dataclass(frozen=True)
@@ -40,7 +49,7 @@ class SecurityResult:
     events: tuple[dict, ...]
 
 
-def step_channel(old, comparisons, policy):
+def step_channel(old, comparisons, policy, window):
     """One step per window. Silence interrupts recovery and never escalates."""
     if old.status not in ("Normal", "Flagged", "Limited"):
         raise ValueError(f"unknown channel state {old.status}")
@@ -67,9 +76,18 @@ def step_channel(old, comparisons, policy):
         clean = old.clean + 1
         if clean >= policy.clean_windows:
             status = "Flagged" if status == "Limited" else "Normal"
-            return Channel(status), "Clean"
-    return Channel(status, clean, tuple(adverse[k] for k in sorted(adverse)),
-                   tuple(sorted(compatible))), reason
+            periods = old.recovery_periods
+            if old.status == "Limited":
+                # A transition at cut k affects fusion starting at k + 1.
+                periods += ((old.changed_at + 1, window),)
+            return Channel(status=status, changed_at=window, basis=tuple(comparisons),
+                           recovery_periods=periods), "Clean"
+    contradictions = tuple(adverse[k] for k in sorted(adverse))
+    new = replace(old, status=status, clean=clean, contradictions=contradictions,
+                  compatible=tuple(sorted(compatible)))
+    if status != old.status:
+        new = replace(new, changed_at=window, basis=contradictions)
+    return new, reason
 
 
 def event(event_type, observer, subject, window, **payload):
@@ -101,15 +119,14 @@ def advance(prior, window, current, proofs, policy):
         if old.clean and prior.window + 1 != window:
             old = replace(old, clean=0)
         evidence = comparisons.get(key, ())
-        new, reason = step_channel(old, evidence, policy)
+        new, reason = step_channel(old, evidence, policy, window)
         channels[key] = new
         if reason and reason.startswith("F1"):
             findings.append({"type": "F1", "grade": reason[-2:], "subject": source,
                              "channel": channel, "evidence": [asdict(c) for c in new.contradictions]})
         if old.status != new.status:
-            basis = new.contradictions if reason != "Clean" else evidence
             events.append(event("ChannelState", observer, source, window, channel=channel,
                                 old=old.status, new=new.status, reason=reason,
-                                evidence=[asdict(c) for c in basis]))
+                                evidence=[asdict(c) for c in new.basis]))
     return SecurityResult(SecurityState(observer, window, channels, trust), tuple(findings),
                           tuple(events))

@@ -41,10 +41,10 @@ def evaluate(observer, window, reports, prior, policy):
     proofs = conflicts(observer, reports)
     excluded = {s for s, status in security.trust.items() if status == policy.f3_trust}
     excluded.update(proofs)
-    limited = security.limited
     # Recovery comparisons can still read new reports from a limited channel.
     current = tuple(r for r in reports if r.window == window and r.source not in excluded)
-    eligible = (r for r in reports if r.source not in excluded and r.key not in limited)
+    eligible = (r for r in reports if r.source not in excluded
+                and (r.key not in security.channels or security.channels[r.key].eligible(r.window)))
     return ObservationState(observer, window, fuse(eligible, previous, policy),
                             security, current, proofs, policy)
 

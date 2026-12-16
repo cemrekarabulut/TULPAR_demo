@@ -1,6 +1,6 @@
 """Replay only local decisions from the first affected window, preserving execution."""
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 from .assessment import ObservationState, describe, evaluate
 from .fusion import reports_from
@@ -28,13 +28,17 @@ def _changes(old, new, now):
             yield change(key, "claim", describe(before), describe(after))
     left, right = old.security.state, new.security.state
     for key in sorted(left.channels.keys() | right.channels.keys()):
-        before = left.channels.get(key, Channel()).status
-        after = right.channels.get(key, Channel()).status
-        if before != after:
-            yield change(key[0], "channel", before, after, channel=key[1])
+        before = left.channels.get(key, Channel())
+        after = right.channels.get(key, Channel())
+        if before.status != after.status:
+            yield change(key[0], "channel", before.status, after.status, channel=key[1],
+                         previous_evidence=[asdict(c) for c in before.basis],
+                         evidence=[asdict(c) for c in after.basis])
     for source in sorted(left.trust.keys() | right.trust.keys()):
         if left.trust.get(source) != right.trust.get(source):
-            yield change(source, "trust", left.trust.get(source), right.trust.get(source))
+            proof = new.proofs.get(source)
+            yield change(source, "trust", left.trust.get(source), right.trust.get(source),
+                         proof=asdict(proof) if proof else None)
 
 
 def reassess(snapshot, affected_windows, prior_history, policy) -> CorrectionResult:

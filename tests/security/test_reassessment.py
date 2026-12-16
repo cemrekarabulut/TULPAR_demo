@@ -65,9 +65,39 @@ def test_recomputed_channel_matches_full_restart(policy, c0, c1):
     reference = history_for(rows, 3, policy)
     assert actual.security_state == reference[-1].security.state
     assert actual.observation_state.claims == reference[-1].observation.state.claims
-    assert any(e["payload"]["kind"] == "channel" and e["payload"]["new"] == "Limited"
-               for e in actual.events)
+    changes = [e["payload"] for e in actual.events
+               if e["payload"]["kind"] == "channel" and e["payload"]["new"] == "Limited"]
+    assert changes
+    for change in changes:
+        assert {basis["claim"] for basis in change["evidence"]} == {"C0", "C1-berth3-empty"}
     assert all(e["type"] == "HistoryCorrection" for e in actual.events)
+
+
+def test_late_f3_always_carries_both_proof_references(policy, contradictory):
+    pair = [dict(row, t=0) for row in contradictory]
+    history = history_for(pair[:1], 2, policy)
+    fix = reassess(snapshot(2, pair), [0], history, policy)
+    changes = [e["payload"] for e in fix.events if e["payload"]["kind"] == "trust"]
+    assert [p["affected_window"] for p in changes] == [0, 1]
+    for p in changes:
+        assert (p["old"], p["new"]) == ("Trusted", "Quarantined")
+        assert dict(p["proof"]["records"]) == {r["value"]: r["obsId"] + r["value"] for r in pair}
+    assert history[0].security.state.trust["UAV-11"] == "Trusted"
+    assert all(e["type"] == "HistoryCorrection" for e in fix.events)
+
+
+def test_late_f1_rebuilds_closed_recovery_periods(policy, c0, c1):
+    missing = [dict(r, t=0) for r in c0]
+    seen = [dict(r, t=5000) for r in c1]
+    for w in range(2, 5):
+        seen += reports(w * 5000, "recovery", UAV_4="D", USV_1="D", USV_2="D")
+    history = history_for(seen, 6, policy)
+    fix = reassess(snapshot(6, seen + missing), [0], history, policy)
+    reference = history_for(seen + missing, 6, policy)
+    assert fix.security_state == reference[-1].security.state
+    assert fix.observation_state.claims == reference[-1].observation.state.claims
+    assert history[-1].observation.state.claims["recovery"].llr == 8832
+    assert fix.observation_state.claims["recovery"].llr == 5888
 
 
 @pytest.mark.parametrize("affected", [[], [-1], [1], [False]])

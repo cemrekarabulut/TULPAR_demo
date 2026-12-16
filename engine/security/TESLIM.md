@@ -52,6 +52,8 @@ security = assess_security(snapshot, observation, security_state, policy)
   `TrustState` ve `HistoryCorrection` üzerindeki `observer` yerel gözlemciyi belirtir.
   Zaman ve sıra numarasını WP02 yazar. Geçmiş düzeltmesinde `payload.window`
   düzeltme anını, `affected_window` eski pencereyi, `old` ve `new` iki değerlendirmeyi gösterir.
+  Kanal düzeltmeleri `previous_evidence` ve `evidence` alanlarında eski ve yeni
+  geçişlerin dayanaklarını taşır. Geç gelen F3 için `proof.records` iki kaydı da gösterir.
 - `reassess` geçmişte en erken etkilenen pencereden mevcut pencerenin hemen
   öncesine kadar yeniden hesaplar. WP02 `HistoryEntry` dizisine önceki düzeltmeleri
   de ekler. Aynı kanıtla ikinci hesapta yeni fark üretilmez. Depoya yazma,
@@ -67,8 +69,8 @@ python -m pytest -q
 python scripts/check_docs.py
 ```
 
-Python 3.12.16 ve pytest 9.0.3 ile 57 paket testi geçti. Python 3.11.9 ile
-de 57 test geçti. Belge denetimi beş dosyada başarılı oldu.
+Python 3.12.16 ve pytest 9.0.3 ile 60 paket testi geçti. Python 3.11.9 ile
+de 60 test geçti. Belge denetimi beş dosyada başarılı oldu.
 
 WP02 henüz ana dalda yokken aşağıdaki komutlar ayrı bir klasörde simülasyon
 sürümünü açar. Komutlar WP02 dosyalarını çalışma dalına eklemez. Birleşik bir
@@ -83,10 +85,11 @@ $env:PYTHONPATH = (Resolve-Path out/.wp02).Path + ';' + $env:PYTHONPATH
 python -m pytest -q -o tmp_path_retention_policy=failed tests/security/wp02_contract.py tests/security/test_fusion.py tests/security/test_findings.py tests/security/test_reassessment.py out/.wp02/tests/sim
 ```
 
-Son birleşik koşuda **203 test geçti**, başarısız veya atlanan test kalmadı.
-Dağılım 57 WP01, 2 uyum ve 144 WP02 testidir. İlk birleşik denemede iki WP02
-testi geçici disk alanı tükenince durdu. Uyum testinde her koşunun geçici
-çıktısı okunduğu anda temizleniyor. Tam test dizisi bu değişiklikle tekrar çalıştırıldı.
+Son birleşik koşuda **207 test geçti**, başarısız veya atlanan test kalmadı.
+Dağılım 60 WP01, 3 uyum ve 144 WP02 testidir. Üç platformlu testte 25. saniyede
+bağlantı kesikken gönderilen iki çelişkili kayıt 45. saniyede yalnız hedef
+gözlemcinin 5–7. pencerelerini düzeltti. Her düzeltmede iki kayıt referansı
+korundu. Yinelenen bir güven durumu olayı oluşmadı.
 
 | Kabul | Gözlenen sonuç |
 |---|---|
@@ -115,7 +118,10 @@ Gerçek ML-DSA-87, depo, görev, audit, T01 karar özeti ve son gösterim henüz
    varsayılmaz. Tükenme girdisi sınıflandırıcı düzeyinde test edildi.
 3. F1 karşılaştırması aynı olay penceresindeki bağımsız kökleri kullanır.
    Kısıtlama sonraki pencerede başlar. Üç ardışık uyumlu pencerede bir adım
-   geri dönülür. F2 ve ona bağlı platform geçişleri WP01 kapsamı dışındadır.
+   geri dönülür. Kısıtlama sırasında yalnız iyileşme için kullanılan kayıtlar,
+   kanal normale döndüğünde de LLR hesabının dışında kalır. Geç kanıt bu süreyi
+   değiştirirse etkilenen pencereler yeniden hesaplanır. F2 ve ona bağlı platform
+   geçişleri WP01 kapsamı dışındadır.
 4. Demo F3 yuvası aynı kaynak, pencere, `obsId` ve iddiadır. İki farklı doğrulanmış
    değer gerekir. Örnek için seçilen `C3` ve `OBS-UAV-11-090` kimlikleri şema
    onayı bekliyor. Depo bu çifti yalnız `obsId` üzerinden tekilleştirmemeli.

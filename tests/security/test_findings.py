@@ -107,3 +107,22 @@ def test_limited_recovery_is_separate_and_silence_resets_clean_count(policy, c0,
             assert result.observation.state.claims["clean"].llr == 5888
         assert channel.status == ("Limited" if w < 66 else "Flagged" if w < 69 else "Normal")
         assert result.security.state.trust["UAV-4"] == "Trusted"
+
+
+def test_recovery_reports_never_reenter_fusion_after_limit_ends(policy, c0, c1):
+    entry = assess(snapshot(30, c0), policy)
+    rows = c0 + c1
+    entry = assess(snapshot(61, rows), policy, entry)
+    for window in range(62, 68):
+        claim = "recovery" if window < 65 else "followup"
+        rows += reports(window * 5000, claim, UAV_4="D", USV_1="D", USV_2="D")
+        entry = assess(snapshot(window, rows), policy, entry)
+        assert entry.observation.state.claims["recovery"].llr == 5888
+    assert entry.security.state.channels["UAV-4", "EO"].status == "Normal"
+    assert entry.observation.state.claims["followup"].llr == 8832
+    quiet = assess(snapshot(68, rows), policy, entry)
+    assert quiet.observation.state.claims["recovery"].llr == 5888
+    fresh = rows + reports(345_000, "recovery", UAV_4="D")
+    claim = assess(snapshot(69, fresh), policy, quiet).observation.state.claims["recovery"]
+    assert claim.llr == 8832
+    assert any(c.records == ("recovery-345000-UAV_4D",) for c in claim.contributions)
