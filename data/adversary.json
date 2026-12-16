@@ -1,0 +1,24 @@
+[
+  {
+    "obsId": "OBS-UAV-11-090",
+    "t": 450000,
+    "observer": "UAV-11",
+    "recipients": ["A", "B"],
+    "claim": "C3",
+    "value": "D",
+    "modality": "IR",
+    "profile": "IR-Y",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-UAV-11-090",
+    "t": 450000,
+    "observer": "UAV-11",
+    "recipients": ["A", "B"],
+    "claim": "C3",
+    "value": "N",
+    "modality": "IR",
+    "profile": "IR-Y",
+    "commonCause": null
+  }
+]
