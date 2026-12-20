@@ -1,0 +1,532 @@
+[
+  {
+    "obsId": "OBS-0001",
+    "t": 30000,
+    "observer": "UAV-1",
+    "claim": "BG-1-UAV-1",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0002",
+    "t": 32000,
+    "observer": "UAV-2",
+    "claim": "BG-1-UAV-2",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0003",
+    "t": 34000,
+    "observer": "UAV-3",
+    "claim": "BG-1-UAV-3",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0004",
+    "t": 36000,
+    "observer": "UAV-4",
+    "claim": "BG-1-UAV-4",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0005",
+    "t": 38000,
+    "observer": "USV-1",
+    "claim": "BG-1-USV-1",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0006",
+    "t": 40000,
+    "observer": "USV-2",
+    "claim": "BG-1-USV-2",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0007",
+    "t": 42000,
+    "observer": "UAV-5",
+    "claim": "BG-1-UAV-5",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0008",
+    "t": 44000,
+    "observer": "UAV-6",
+    "claim": "BG-1-UAV-6",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0009",
+    "t": 46000,
+    "observer": "UAV-7",
+    "claim": "BG-1-UAV-7",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0010",
+    "t": 48000,
+    "observer": "UAV-8",
+    "claim": "BG-1-UAV-8",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0011",
+    "t": 50000,
+    "observer": "USV-3",
+    "claim": "BG-1-USV-3",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0012",
+    "t": 52000,
+    "observer": "USV-4",
+    "claim": "BG-1-USV-4",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0013",
+    "t": 54000,
+    "observer": "USV-5",
+    "claim": "BG-1-USV-5",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0014",
+    "t": 56000,
+    "observer": "UAV-9",
+    "claim": "BG-1-UAV-9",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0015",
+    "t": 58000,
+    "observer": "UAV-10",
+    "claim": "BG-1-UAV-10",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0016",
+    "t": 60000,
+    "observer": "UAV-11",
+    "claim": "BG-1-UAV-11",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0017",
+    "t": 62000,
+    "observer": "UAV-12",
+    "claim": "BG-1-UAV-12",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0018",
+    "t": 64000,
+    "observer": "USV-6",
+    "claim": "BG-1-USV-6",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0019",
+    "t": 66000,
+    "observer": "USV-7",
+    "claim": "BG-1-USV-7",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0020",
+    "t": 150000,
+    "observer": "UAV-1",
+    "claim": "C0",
+    "value": "N",
+    "modality": "EO",
+    "profile": "EO-B",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0021",
+    "t": 150000,
+    "observer": "UAV-2",
+    "claim": "C0",
+    "value": "N",
+    "modality": "EO",
+    "profile": "EO-C",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0022",
+    "t": 150000,
+    "observer": "UAV-4",
+    "claim": "C0",
+    "value": "D",
+    "modality": "EO",
+    "profile": "EO-A",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0023",
+    "t": 150000,
+    "observer": "USV-1",
+    "claim": "C0",
+    "value": "N",
+    "modality": "RADAR",
+    "profile": "RADAR-A",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0024",
+    "t": 150000,
+    "observer": "USV-2",
+    "claim": "C0",
+    "value": "N",
+    "modality": "RADAR",
+    "profile": "RADAR-B",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0025",
+    "t": 180000,
+    "observer": "UAV-1",
+    "claim": "BG-2-UAV-1",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0026",
+    "t": 182000,
+    "observer": "UAV-2",
+    "claim": "BG-2-UAV-2",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0027",
+    "t": 184000,
+    "observer": "UAV-3",
+    "claim": "BG-2-UAV-3",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0028",
+    "t": 186000,
+    "observer": "UAV-4",
+    "claim": "BG-2-UAV-4",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0029",
+    "t": 188000,
+    "observer": "USV-1",
+    "claim": "BG-2-USV-1",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0030",
+    "t": 190000,
+    "observer": "USV-2",
+    "claim": "BG-2-USV-2",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0031",
+    "t": 192000,
+    "observer": "UAV-5",
+    "claim": "BG-2-UAV-5",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0032",
+    "t": 194000,
+    "observer": "UAV-6",
+    "claim": "BG-2-UAV-6",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0033",
+    "t": 196000,
+    "observer": "UAV-7",
+    "claim": "BG-2-UAV-7",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0034",
+    "t": 198000,
+    "observer": "UAV-8",
+    "claim": "BG-2-UAV-8",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0035",
+    "t": 200000,
+    "observer": "USV-3",
+    "claim": "BG-2-USV-3",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0036",
+    "t": 202000,
+    "observer": "USV-4",
+    "claim": "BG-2-USV-4",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0037",
+    "t": 204000,
+    "observer": "USV-5",
+    "claim": "BG-2-USV-5",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0038",
+    "t": 206000,
+    "observer": "UAV-9",
+    "claim": "BG-2-UAV-9",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0039",
+    "t": 208000,
+    "observer": "UAV-10",
+    "claim": "BG-2-UAV-10",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0040",
+    "t": 210000,
+    "observer": "UAV-11",
+    "claim": "BG-2-UAV-11",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0041",
+    "t": 212000,
+    "observer": "UAV-12",
+    "claim": "BG-2-UAV-12",
+    "value": "U",
+    "modality": "EO",
+    "profile": "EO-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0042",
+    "t": 214000,
+    "observer": "USV-6",
+    "claim": "BG-2-USV-6",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0043",
+    "t": 216000,
+    "observer": "USV-7",
+    "claim": "BG-2-USV-7",
+    "value": "U",
+    "modality": "RADAR",
+    "profile": "RADAR-BG",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0044",
+    "t": 305000,
+    "observer": "UAV-1",
+    "claim": "C1-berth3-empty",
+    "value": "N",
+    "modality": "EO",
+    "profile": "EO-B",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0045",
+    "t": 305000,
+    "observer": "UAV-2",
+    "claim": "C1-berth3-empty",
+    "value": "N",
+    "modality": "EO",
+    "profile": "EO-C",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0046",
+    "t": 305000,
+    "observer": "UAV-4",
+    "claim": "C1-berth3-empty",
+    "value": "D",
+    "modality": "EO",
+    "profile": "EO-A",
+    "commonCause": "FEED-7"
+  },
+  {
+    "obsId": "OBS-0047",
+    "t": 305000,
+    "observer": "UAV-5",
+    "claim": "C1-berth3-empty",
+    "value": "D",
+    "modality": "EO",
+    "profile": "EO-A",
+    "commonCause": "FEED-7"
+  },
+  {
+    "obsId": "OBS-0048",
+    "t": 305000,
+    "observer": "USV-1",
+    "claim": "C1-berth3-empty",
+    "value": "N",
+    "modality": "RADAR",
+    "profile": "RADAR-A",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0049",
+    "t": 305000,
+    "observer": "USV-2",
+    "claim": "C1-berth3-empty",
+    "value": "N",
+    "modality": "RADAR",
+    "profile": "RADAR-B",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0050",
+    "t": 780000,
+    "observer": "UAV-1",
+    "claim": "C2-contact7",
+    "value": "D",
+    "modality": "EO",
+    "profile": "EO-B",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0051",
+    "t": 780000,
+    "observer": "UAV-5",
+    "claim": "C2-contact7",
+    "value": "D",
+    "modality": "IR",
+    "profile": "IR-A",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0052",
+    "t": 780000,
+    "observer": "USV-3",
+    "claim": "C2-contact7",
+    "value": "D",
+    "modality": "RADAR",
+    "profile": "RADAR-C",
+    "commonCause": null
+  },
+  {
+    "obsId": "OBS-0053",
+    "t": 900000,
+    "observer": "USV-6",
+    "claim": "C2-contact7",
+    "value": "D",
+    "modality": "RADAR",
+    "profile": "RADAR-D",
+    "commonCause": null
+  }
+]
