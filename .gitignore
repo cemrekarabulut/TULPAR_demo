@@ -23,3 +23,11 @@ __pycache__/
 *.log
 Thumbs.db
 .DS_Store
+
+# Python ortamı ve test önbelleği
+.venv/
+venv/
+.pytest_cache/
+
+# Yerel demo anahtarları ve imzaları
+/keys/

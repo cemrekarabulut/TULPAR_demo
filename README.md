@@ -6,37 +6,46 @@ TULPAR, tek bir sentetik referans koşuda çelişkili gözlemlerin değerlendiri
 
 ## Başlangıç
 
-Bu repo ekip geliştirmesi için başlangıç aşamasında. İlk teslimler modül kodları, ortak veri sözleşmeleri ve bağımsız testlerdir. Çalıştırma komutları, ilk bütünleşik uygulamayla birlikte doğrulanıp eklenecek.
+Demo, Python 3.12 ile tek süreçte çalışır. Bağımlılıklar `liboqs-python` (ML-DSA-87 imzası) ve `pytest`'tir; ns-3 ve C++ motoru bu demoda yoktur. Paketler arası arayüz [ortak sözleşmede](docs/contract.md) tanımlıdır.
 
 ```bash
 git clone https://github.com/cemrekarabulut/TULPAR_demo.git
 cd TULPAR_demo
-git fetch origin
-# Örnek: M-MIS çalışma dalı
-git switch -c feat/mis-hotl-command-flow origin/main
+python -m venv .venv
+.venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -c "import oqs"             # liboqs yoksa bir kez indirip derler
+python -m pytest tests/integration
+# Örnek: WP03 çalışma dalı
+git switch -c feature/mission-management origin/main
 ```
 
-Dal daha önce açılmışsa `git switch --track origin/<dal-adı>` ile ona geç. Yerelde zaten varsa `git switch <dal-adı>` kullan.
+`liboqs-python`, liboqs C kütüphanesini bulamazsa ilk `import oqs` sırasında onu GitHub'dan indirip derler; bunun için Git, CMake ve bir C derleyicisi gerekir. İnternetsiz provadan önce bu adım bir kez internet varken yapılmalıdır. Komutlar repo kökünden `python -m` ile çalıştırılır: `engine/types.py`, `engine/` klasörü içinden çalıştırılan betiklerde Python'un `types` modülünü gölgeler.
+
+Dal daha önce açılmışsa `git switch --track origin/<dal-adı>` ile ona geç. Yerelde zaten varsa `git switch <dal-adı>` kullan. Bütün paketler birleştiğinde gerçek run `python -m engine run --out out/a` komutuyla çalışır.
 
 ## Modüller ve çalışma dalları
 
-| İş alanı | Ana teslim | Dal |
-| --- | --- | --- |
-| M-MIS / HOTL | Görev, operatör komutu, gözetim ve misafir katılımı sonuçları | `feat/mis-hotl-command-flow` |
-| M-EVS / M-SEC | Kanıt deposu, uzlaştırma, füzyon ve yerel güvenlik değerlendirmesi | `feat/evs-sec-evidence-assessment` |
-| M-SIM / M-LSC | Referans senaryo, ns-3, emniyet değerlendirmesi ve replay üretimi | `feat/sim-lsc-reference-run` |
-| Common / M-CRY / M-DEL | Ortak arayüzler, kimlik doğrulama, teslim ve uygulama entegrasyonu | `feat/cry-del-transport-integration` |
-| M-OBS / Viewer | Sentetik gözlem kaydı, SIMDIS oynatımı ve görselleştirme | `feat/obs-viewer-offline-replay` |
+| Paket | Sahip | Kod ve veri | Dal |
+| --- | --- | --- | --- |
+| WP01 Security & Decision | Berra | `engine/security/`, `data/policy.json`, `data/adversary.json` | `feature/security-engine` |
+| WP02 Simulation & Communication | Çağlar | `engine/sim/`, `engine/__main__.py`, `data/scenario.json` | `feature/simulation-engine` |
+| WP03 Mission & Scenario Data | Cemre | `engine/mission/`, `data/operator_cards.json`, `data/observations.json`, `tools/gen_observations.py` | `feature/mission-management` |
+| WP04 Crypto, Evidence & Integration | Özgür | `engine/types.py`, `engine/contracts.py`, `engine/crypto/`, `engine/evidence/`, `engine/audit/`, `schemas/`, `fixtures/` | `feature/evidence-crypto` |
+| WP05 Visualization | Berkan | `viewer/`, `panel/`, `tools/package_panel.py` | |
 
-Üç krizin girdileri tek M-SIM senaryosunda planlanır. Otomatik operatör girdileri bu takvime bağlıdır. Doğrulama, teslim, yerel güvenlik, görev ve emniyet sonuçlarını ilgili modüller hesaplar. SIMDIS tamamlanan koşunun kayıtlarını salt okunur biçimde oynatır.
+Her paketin testleri `tests/<alan>/` altındadır. Bir dosyanın tek yazma sahibi vardır; başka paketin dosyasında hata görülürse sahibine bildirilir.
+
+Üç krizin girdileri tek senaryo dosyasında (`data/scenario.json`) planlanır. Otomatik operatör girdileri bu takvime bağlıdır. Doğrulama, teslim, yerel güvenlik, görev ve emniyet sonuçlarını ilgili modüller hesaplar. SIMDIS tamamlanan koşunun kayıtlarını salt okunur biçimde oynatır.
 
 ## Depo rehberi
 
 | Bağlantı | İçerik |
 | --- | --- |
 | [Geliştirme yapısı](docs/development.md) | Planlanan dosya yerleşimi, modül sınırları ve entegrasyon sırası |
+| [Ortak sözleşme](docs/contract.md) | Paketler arası işlevler, olaylar, girdi şemaları ve açık kararlar |
 | [Katkı rehberi](CONTRIBUTING.md) | Dal, commit, push öncesi kontrol ve PR akışı |
 | [Ajan başlangıç notu](AGENTS.md) | Kodlama ajanlarının repo içinde izleyeceği ortak kurallar |
 | [Pull request şablonu](.github/pull_request_template.md) | Değişiklik, karar referansı ve test kanıtı |
 
-Repo belgelerini ve iç dosya bağlantılarını yerelde kontrol etmek için `python scripts/check_docs.py` çalıştır. GitHub’daki [Repository checks](https://github.com/cemrekarabulut/TULPAR_demo/actions/workflows/repository-checks.yml) aynı belge kontrolünü uygular. C++ modül testleri ve 19 platformlu referans koşu ayrı kabul aşamalarıdır.
+Repo belgelerini ve iç dosya bağlantılarını yerelde kontrol etmek için `python scripts/check_docs.py` çalıştır. GitHub’daki [Repository checks](https://github.com/cemrekarabulut/TULPAR_demo/actions/workflows/repository-checks.yml) aynı belge kontrolünü uygular. Paket testleri ve 19 platformlu referans run ayrı kabul aşamalarıdır.

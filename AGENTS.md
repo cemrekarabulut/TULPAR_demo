@@ -2,7 +2,7 @@
 
 - İlk olarak [repo ana sayfasını](README.md), [katkı rehberini](CONTRIBUTING.md) ve [geliştirme yapısını](docs/development.md) oku.
 - Aktif rol dalını ve ilgili modülü doğrula. Yalnız verilen iş alanını düzenle. Paylaşılan sözleşmeleri sağlayıcı ve tüketiciyle birlikte değiştir.
-- Ayrı kriz uygulamaları açmak yerine tek M-SIM senaryo takvimini kullan. Sentetik senaryo ve otomatik operatör girdileri sabittir. Sonuçları ilgili modüller hesaplar.
+- Ayrı kriz uygulamaları açmak yerine tek senaryo takvimini (`data/scenario.json`) kullan. Sentetik senaryo ve otomatik operatör girdileri sabittir. Sonuçları ilgili modüller hesaplar.
 - Bağımsız geliştirmede kullanılan test karşılıkları test hedeflerinde kalır. Entegre koşu gerçek modüllerle çalışır ve görüntüleyici tamamlanmış replay’i salt okunur açar.
 - İş alanının testini ve `python scripts/check_docs.py` kontrolünü çalıştır. Çalıştırılan komut, sonuç ve bekleyen doğrulamayı bildir.
 - Dal ve commit biçimi için [katkı rehberini](CONTRIBUTING.md#commit-ve-pr-başlıkları) kullan. Atanan değişiklik yetkisi kapsamında ilerle ve harici GitHub işlemlerine ilişkin kullanıcı talebini izle.
