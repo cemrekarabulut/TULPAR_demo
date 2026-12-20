@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/replay_event.schema.json",
+  "title": "TULPAR demo replay event, contract v0.1",
+  "description": "One line of replay.jsonl. seq and t are assigned only by the runner's writer (engine/sim/replay_writer.py). Payload fields are frozen only for the event types listed under allOf; the other payloads are owned and frozen later by their producers. Python mirror: engine/contracts.py (EVENT_PRODUCERS, REQUIRED_PAYLOAD).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "seq",
+    "t",
+    "type",
+    "observer",
+    "subject",
+    "payload"
+  ],
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Monotonic, starts at 0, assigned by the writer."
+    },
+    "t": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Logical time in integer milliseconds; never decreases."
+    },
+    "type": {
+      "enum": [
+        "ChannelState",
+        "ClaimClass",
+        "CommandApplied",
+        "CommandDelivered",
+        "CommandIssued",
+        "CommandRejected",
+        "CommandVerified",
+        "DigestMismatch",
+        "HistoryCorrection",
+        "LinkChange",
+        "LlrUpdate",
+        "LscDecision",
+        "PlatformSample",
+        "PullDone",
+        "RecordAccepted",
+        "RecordRejected",
+        "RunEnd",
+        "SatcomState",
+        "TaskStatus",
+        "TrustState"
+      ]
+    },
+    "observer": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Platform whose local view produced the event, or null."
+    },
+    "subject": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Platform, link, claim, record or command the event is about, or null."
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "PlatformSample"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "kind",
+              "group",
+              "x_cm",
+              "y_cm",
+              "z_cm",
+              "lat_deg",
+              "lon_deg",
+              "course_deg"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "LinkChange"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "a",
+              "b",
+              "state"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "SatcomState"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "state",
+              "endpoint",
+              "one_way_delay_ms",
+              "parameter_source"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "CommandIssued"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "command_id",
+              "recipients",
+              "source"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "CommandDelivered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "command_id",
+              "gateway",
+              "issued_ms",
+              "sent_ms"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "LscDecision"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "request_id",
+              "window",
+              "accepted",
+              "reasons",
+              "zones",
+              "from_cm",
+              "waypoint_cm"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "RunEnd"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "run_id",
+              "scenario_id",
+              "status",
+              "missing",
+              "windows",
+              "undelivered_commands"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

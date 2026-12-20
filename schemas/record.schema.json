@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/record.schema.json",
+  "title": "TULPAR demo source record file (data/observations.json, data/adversary.json), contract v0.1",
+  "description": "A list of source records. Inputs carry source events only, never expected results. The runner reads the transport fields (obsId, t, observer or sender, recipients); engine.security reads the content fields. Extra fields pass through unchanged to their consumers. Signature fields are an open decision (docs/contract.md).",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/record"
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "record": {
+      "type": "object",
+      "required": [
+        "obsId",
+        "t",
+        "observer",
+        "claim",
+        "value"
+      ],
+      "properties": {
+        "obsId": {
+          "$ref": "#/$defs/id",
+          "description": "Source observation id. Two conflicting records (F3) may share it, so it is not a record id."
+        },
+        "t": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Send time, logical ms, before the run end."
+        },
+        "observer": {
+          "$ref": "#/$defs/id",
+          "description": "Source platform id from data/scenario.json."
+        },
+        "sender": {
+          "$ref": "#/$defs/id",
+          "description": "Transmitting platform if it differs from observer."
+        },
+        "recipients": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "description": "Platform ids, group names or \"ALL\". Default [\"ALL\"]. Also the record's persistent access scope (WP02 assumption)."
+        },
+        "claim": {
+          "$ref": "#/$defs/id"
+        },
+        "value": {
+          "$ref": "#/$defs/id",
+          "description": "Outcome key from data/policy.json weights, e.g. \"D\" or \"N\"."
+        },
+        "profile": {
+          "$ref": "#/$defs/id"
+        },
+        "modality": {
+          "$ref": "#/$defs/id"
+        },
+        "channelId": {
+          "$ref": "#/$defs/id",
+          "description": "Defaults to the modality."
+        },
+        "commonCause": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Open decision: profile-derived or observation-carried common cause."
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
