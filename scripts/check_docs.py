@@ -12,6 +12,7 @@ REQUIRED_DOCS = (
     Path("CONTRIBUTING.md"),
     Path("AGENTS.md"),
     Path("docs/development.md"),
+    Path("docs/contract.md"),
     Path(".github/pull_request_template.md"),
 )
 FENCED_BLOCK = re.compile(r"(?ms)^`{3,}[^\n]*\n.*?^`{3,}\s*$")

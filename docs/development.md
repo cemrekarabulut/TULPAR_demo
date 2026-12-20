@@ -6,24 +6,26 @@ Projede birimler modüle göre geliştirilir. Her ekip üyesi küçük, sürüml
 
 | Yol | İçerik |
 | --- | --- |
-| `common/`, `schemas/` | Kimlikler, zaman, portlar, ortak veri ve replay sözleşmeleri |
-| `m-mis/` | Görev durumları, HOTL komutları, misafir katılımı ve gözetim sonuçları |
-| `m-evs/`, `m-sec/` | Kanıt değerlendirme ve uzlaştırma, yerel füzyon ve güvenlik durumu |
-| `m-sim/`, `m-lsc/`, `scenarios/reference/` | ns-3, referans senaryo girdileri, emniyet denetimi ve gerçekleşen replay kaydı |
-| `m-cry/`, `m-del/`, `app/` | Kriptografik doğrulama, teslim ve tek gerçek uygulama bileşimi |
-| `m-obs/`, `viewer/` | Gözlem kaydı üretimi, SIMDIS okuyucu ve gösterim |
-| `tests/` | Birim fixture’ları, sözleşme ve entegrasyon testleri, bağımsız kabul beklentileri |
-| `out/` | Yerel derleme ve koşu çıktıları, Git dışında |
+| `engine/types.py`, `engine/contracts.py`, `schemas/` | Ortak kimlikler, olay zarfları, paket arayüzleri ve JSON şemaları ([ortak sözleşme](contract.md)) |
+| `engine/sim/`, `engine/__main__.py` | Saat, senaryo, ağ ve SATCOM, LSC, runner ve tek replay yazıcısı |
+| `engine/crypto/`, `engine/evidence/`, `engine/audit/` | ML-DSA-87 doğrulama, yerel kanıt deposu ve uzlaştırma, manifest ve karar özeti |
+| `engine/security/` | Gözlem birleştirme, kanal ve platform güven durumu, geçmiş düzeltmesi |
+| `engine/mission/` | Görev durumları, operatör komutları ve LSC istekleri |
+| `viewer/`, `panel/` | SIMDIS oynatımı ve çevrimdışı HTML paneli; tamamlanmış replay'i salt okunur açar |
+| `data/` | Sabit sentetik girdiler: senaryo, gözlemler, saldırgan kayıtları, operatör kartları, politika |
+| `tools/` | Anahtar üretimi, gözlem üreteci, iki run karşılaştırması, panel paketleme |
+| `tests/`, `fixtures/` | Paket, sözleşme ve entegrasyon testleri; yalnız testlerde kullanılan sentetik örnekler |
+| `keys/`, `out/` | Yerel demo anahtarları ve run çıktıları, Git dışında |
 
-Kök `CMakeLists.txt` ve `CMakePresets.json`, paylaşılabilir modül hedefleriyle birlikte eklenir. Çekirdek C++ derlemesi ve gerçek ns-3/Botan bileşimi ayrı test profillerinde çalışır. SIMDIS SDK ile Windows kontrolü ayrı kanıt olarak saklanır. Ekip, kullandığı araç sürümlerini ilk çalışan modül veya bağlayıcıyla birlikte sabitler.
+Ortam Python 3.12'dir: tek süreç, tek thread, standart kütüphane, `liboqs-python` ve `pytest` ([requirements.txt](../requirements.txt)). SIMDIS SDK dosyaları repoya konmaz; SDK ile Windows kontrolü ayrı kanıt olarak saklanır.
 
 ## İlk entegrasyon sırası
 
-1. Ortak portu ve küçük bir olumlu/olumsuz fixture’ı sağlayıcı ile tüketici birlikte sabitler.
-2. Her modül, ilgili portları test karşılıklarıyla besleyerek kendi birim testini çalıştırır.
-3. M-OBS çıktısını M-EVS’ye, M-SEC yerel izin görünümünü M-MIS’e ve M-LSC cevabını yürütme akışına bağlayın.
-4. Önce küçük gerçek ns-3 taşıma testi, ardından gerçek doğrulama ve teslim portları ile tek referans koşu çalıştırılır.
-5. Tamamlanmış koşunun sürümlü replay ve manifesti viewer’da açılır. Bağımsız değerlendirme aynı koşuyu referans alır.
+1. Ortak sözleşme `main`'e girer; paket dalları güncel `main`'den açılır veya üzerine rebase edilir.
+2. Her paket, ilgili arayüzleri test karşılıklarıyla besleyerek kendi testlerini çalıştırır. Test karşılıkları `tests/` altında kalır.
+3. Runner önce gerçek crypto ve evidence paketlerine, ardından security ve mission paketlerine bağlanır.
+4. `python -m engine run --out out/a` ve `--out out/b` aynı girdilerle çalıştırılır; iki karar özeti eşleşmelidir (T01).
+5. Tamamlanmış run'ın replay'i ve manifesti viewer'da ve panelde açılır. Bağımsız değerlendirme aynı run'ı referans alır.
 
 Bir test/PR kaydı karar ID’sini, fixture veya koşu kimliğini, test komutunu, sonucu ve kanıt yolunu taşır. Referans verisinde yalnız girdiler sabittir. Alıcının teslim, uygulama, görev ve emniyet sonuçları koşuda hesaplanır. Bağımsız beklenen sonuçlar modül ve viewer girdilerinden ayrı tutulur.
 

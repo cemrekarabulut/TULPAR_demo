@@ -13,9 +13,9 @@ Biçim `<type>(<scope>): <summary>`. `scope` ilgili modülü veya altyapıyı be
 | Tür | Örnek |
 | --- | --- |
 | Özellik | `feat(m-mis): evaluate scoped operator commands` |
-| Hata düzeltmesi | `fix(m-del): preserve command expiry during retries` |
-| Test | `test(m-lsc): cover rejected return movement` |
-| Derleme | `build(cmake): add independent module targets` |
+| Hata düzeltmesi | `fix(m-sim): preserve command expiry during retries` |
+| Test | `test(m-sim): cover rejected return movement` |
+| Bağımlılık | `build(deps): pin liboqs-python and pytest` |
 | CI | `ci(actions): run repository documentation checks` |
 | Belge | `docs(demo): document the offline replay procedure` |
 | Yapılandırma | `chore(repo): initialize the demo repository` |
@@ -32,7 +32,7 @@ python scripts/check_docs.py
 git log --reverse --format=%s origin/main..HEAD
 ```
 
-Windows’ta Python komutu `py -3 scripts/check_docs.py` olarak da çalıştırılabilir. Modül testi mevcutsa kendi CTest hedefini ayrıca çalıştır. Ortak arayüz veya entegrasyon değişikliklerinde, eklenen gerçek entegrasyon testinin günlüğünü PR’a bağla. Geliştirme testiyle gerçek referans koşuyu PR’da ayrı belirt.
+Windows’ta Python komutu `py -3 scripts/check_docs.py` olarak da çalıştırılabilir. Paketinin testlerini ayrıca çalıştır (`python -m pytest tests/<alan>`). Ortak arayüz veya entegrasyon değişikliklerinde, eklenen gerçek entegrasyon testinin günlüğünü PR’a bağla. Geliştirme testiyle gerçek referans koşuyu PR’da ayrı belirt.
 
 ## İnceleme ve teslim
 
