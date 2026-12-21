@@ -168,3 +168,15 @@ def test_reset_starts_a_new_run(tmp_path):
     evidence.ingest("USV-3", pairs(ctx, a))
     evidence.reset()
     assert evidence.snapshot("USV-3", 0).records == ()
+
+
+def test_the_f3_pair_stays_two_records_under_one_obs_id(tmp_path):
+    """Sözleşme v0.3 karar 6: F3 çifti (C3, OBS-UAV-11-090) obsId ile tekilleştirilmez."""
+    d = record("OBS-UAV-11-090", 450_000, "USV-1", claim="C3", value="D")  # test anahtarlarında UAV-11 yok
+    n = record("OBS-UAV-11-090", 450_000, "USV-1", claim="C3", value="N")
+    ctx = key_context(tmp_path, [d, n])
+    delta = evidence.ingest("USV-3", pairs(ctx, d, n))
+    assert set(delta.added) == set(ids(d, n)) and len(set(ids(d, n))) == 2
+    stored = evidence.snapshot("USV-3", 90).records
+    assert sorted(b["value"] for b, _ in stored) == ["D", "N"]
+    assert {b["obsId"] for b, _ in stored} == {"OBS-UAV-11-090"}
