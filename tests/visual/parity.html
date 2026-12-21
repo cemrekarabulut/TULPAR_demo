@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <title>TEST ONLY: replay ayrıştırıcı eşlik denetimi</title>
+</head>
+<body>
+  <!-- TEST ONLY: panel/replay.js'i tests/visual/parity_cases.js vakalarıyla çalıştırır.
+       Python tarafı: python -m pytest tests/visual/test_parity.py -->
+  <h1>TEST ONLY: replay ayrıştırıcı eşlik denetimi</h1>
+  <pre id="result">Çalışıyor...</pre>
+  <script src="../../panel/replay.js"></script>
+  <script src="parity_cases.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      function bytesOf(c) {
+        if (c.hex !== undefined) {
+          var out = new Uint8Array(c.hex.length / 2);
+          for (var i = 0; i < out.length; i++) out[i] = parseInt(c.hex.substr(i * 2, 2), 16);
+          return out;
+        }
+        return new TextEncoder().encode(c.text);
+      }
+
+      function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+      // test_parity.py içindeki check() ile aynı karşılaştırma.
+      function check(c, r) {
+        var p = r.problems;
+        if (c.count !== undefined) return r.ok && r.events.length === c.count;
+        if (r.ok) return false;
+        if (c.problems && !same(p, c.problems)) return false;
+        if (c.problem_prefixes && (p.length !== c.problem_prefixes.length ||
+            !c.problem_prefixes.every(function (pre, i) { return p[i].indexOf(pre) === 0; }))) return false;
+        if (c.problem_count !== undefined && p.length !== c.problem_count) return false;
+        if (c.last_problem !== undefined && p[p.length - 1] !== c.last_problem) return false;
+        if (c.last_problem_prefix !== undefined && p[p.length - 1].indexOf(c.last_problem_prefix) !== 0) return false;
+        return true;
+      }
+
+      var cases = window.TULPAR_PARITY_CASES, failures = [];
+      cases.forEach(function (c) {
+        var r = window.TulparReplay.parseBytes(bytesOf(c).buffer, "case.TEST_ONLY.jsonl");
+        if (!check(c, r)) failures.push(c.name + " -> " + JSON.stringify({ok: r.ok, n: r.events.length, problems: r.problems}));
+      });
+      var line = (failures.length ? "PARITY FAIL " : "PARITY PASS ") + (cases.length - failures.length) + "/" + cases.length;
+      document.getElementById("result").textContent = [line].concat(failures).join("\n");
+      document.title = line;
+    })();
+  </script>
+</body>
+</html>

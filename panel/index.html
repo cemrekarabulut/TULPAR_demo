@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <!-- Ağ bağlantısı yok: tarayıcı her türlü bağlantıyı ve form gönderimini engeller. -->
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TULPAR replay görüntüleyici</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Replay görüntüleyici</h1>
+    <p class="note">Çevrimdışı ve salt okunur. Tamamlanmış bir replay JSONL dosyasını gösterir; hesaplama veya kontrol yapmaz.</p>
+  </header>
+
+  <section class="controls" aria-label="Dosya seçimi ve süzme">
+    <label class="file">
+      <span>Replay dosyası</span>
+      <input id="file-input" type="file" accept=".jsonl,.json,.txt,application/x-ndjson">
+    </label>
+    <label>
+      <span>Olay türü</span>
+      <select id="type-filter"></select>
+    </label>
+    <label>
+      <span>Metin süz (gözlemci, konu, payload)</span>
+      <input id="text-filter" type="search" autocomplete="off">
+    </label>
+  </section>
+
+  <section class="status" aria-live="polite">
+    <span id="test-only" class="badge" hidden>TEST ONLY</span>
+    <span id="summary">Dosya seçilmedi.</span>
+  </section>
+
+  <div id="problems" class="problems" role="alert" hidden></div>
+
+  <table class="events">
+    <thead>
+      <tr><th>seq</th><th>t (dd:ss.ms)</th><th>type</th><th>observer</th><th>subject</th><th>payload</th></tr>
+    </thead>
+    <tbody id="event-rows"></tbody>
+  </table>
+
+  <nav class="pager" aria-label="Sayfalar">
+    <button id="prev-page" type="button">Önceki</button>
+    <span id="page-info"></span>
+    <button id="next-page" type="button">Sonraki</button>
+  </nav>
+
+  <script src="replay.js"></script>
+  <script src="event_log.js"></script>
+</body>
+</html>
