@@ -22,7 +22,15 @@ git switch -c feature/mission-management origin/main
 
 `liboqs-python`, liboqs C kütüphanesini bulamazsa ilk `import oqs` sırasında onu GitHub'dan indirip derler; bunun için Git, CMake ve bir C derleyicisi gerekir. İnternetsiz provadan önce bu adım bir kez internet varken yapılmalıdır. Komutlar repo kökünden `python -m` ile çalıştırılır: `engine/types.py`, `engine/` klasörü içinden çalıştırılan betiklerde Python'un `types` modülünü gölgeler.
 
-Dal daha önce açılmışsa `git switch --track origin/<dal-adı>` ile ona geç. Yerelde zaten varsa `git switch <dal-adı>` kullan. Bütün paketler birleştiğinde gerçek run `python -m engine run --out out/a` komutuyla çalışır.
+Dal daha önce açılmışsa `git switch --track origin/<dal-adı>` ile ona geç. Yerelde zaten varsa `git switch <dal-adı>` kullan.
+
+Bütün paketler birleştiğinde gerçek run şöyle çalışır:
+
+```bash
+python tools/make_keys.py          # keys/: açık anahtarlar ve girdilerin imzaları; girdi değişince yeniden
+python -m engine run --out out/a
+python tools/run_twice.py          # T01: iki run, karar özetleri aynı olmalı
+```
 
 ## Modüller ve çalışma dalları
 
