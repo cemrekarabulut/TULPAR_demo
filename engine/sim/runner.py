@@ -115,7 +115,7 @@ class _Run:
         self.commands = DeliveryQueue()  # (gözlemci, DeliveredCommand)
         self.pulls = DeliveryQueue()  # (gözlemci, (eşin özeti, eşin verdiği kayıtlar))
         self.held = defaultdict(DeliveryQueue)  # (alıcı, gönderen) -> yol bekleyen kayıtlar
-        self.scope: dict[str, set[str]] = {}  # kayıt içeriği -> girdideki alıcılar
+        self.scope: dict[str, set[str]] = {}  # kayıt içeriği -> ilk dağıtım hedefleri (push)
         self.sent_ms: dict[str, int] = {}  # kayıt içeriği -> gönderim zamanı
         self.timeline = DeliveryQueue()  # simülasyon olayları
         self.snapshots: dict[str, Any] = {}  # son tamamlanan Freeze'in yerel görünümleri
@@ -309,13 +309,17 @@ class _Run:
         self.task_state[who] = result.state
 
     def _schedule_pulls(self, start: int, freeze: int) -> None:
-        """Her birleşmede son donmuş görünüm ve o ana kadar bekleyen kayıtlar gönderilir."""
+        """Her birleşmede son donmuş görünüm ve o ana kadar bekleyen kayıtlar gönderilir.
+
+        Sözleşme v0.3: `recipients` yalnız ilk dağıtımın (push) hedefidir. Birleşmede eş, kendi
+        deposundaki bütün kayıtları sunar; kanıt kümesi birleşmeyle büyür (RSD-EVD).
+        """
         settle = len(self.ids) * self.scenario.hop_latency_ms  # en uzun yolun gecikmesini aşar
         for sent, peer, who, delay in self.network.reconnections(start, freeze):
             if peer not in self.snapshots:
                 # İlk pencere kapanmadan birleşme olduysa henüz teslim almamış depoyu oku.
                 self.snapshots[peer] = self.modules.evidence.snapshot(peer, 0)
-            offer = {key: r for key, r in self._stored(peer).items() if who in self.scope[key]}
+            offer = dict(self._stored(peer))
             for _, record in self.held[who, peer].freeze(sent):
                 offer.setdefault(_content(record), record)
             self.pulls.push(sent + delay, (who, (self.snapshots[peer].digest, tuple(offer.values()))))
@@ -332,8 +336,8 @@ class _Run:
             delay = self.network.latency(peer, who, now)
             if delay is None:  # yeniden koptu; sonraki birleşme baştan başlatır
                 continue
-            missed = tuple(r for key, r in self._stored(peer).items() if who in self.scope[key]
-                           and self.sent_ms[key] < joined and key not in self._stored(who))
+            missed = tuple(r for key, r in self._stored(peer).items()
+                           if self.sent_ms[key] < joined and key not in self._stored(who))
             if missed:
                 self.pulls.push(now + delay, (who, (self.snapshots[peer].digest, missed)))
 

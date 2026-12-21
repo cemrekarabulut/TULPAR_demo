@@ -86,6 +86,23 @@ def test_0730_uav11_quarantined_in_a_and_b(events):
     quarantined = {e["observer"] for e in events["TrustState"]
                    if e["subject"] == "UAV-11" and e["payload"]["new"] == "Quarantined"}
     assert quarantined == A | B
+    assert {e["t"] for e in events["TrustState"] if e["subject"] == "UAV-11"} == {455_000}
+
+
+def test_1705_group_c_pulls_the_f3_pair_and_quarantines_uav11_late(events):
+    """Sözleşme v0.3: recipients ilk dağıtım hedefidir; C, F3 çiftini K2 birleşmesinde pull ile alır.
+
+    Geç kanıt WP01'de HistoryCorrection (kind trust) olarak yazılır: 90. pencereden (07:30)
+    itibaren Trusted -> Quarantined. Matristeki C satırları birleşmede A ve B'ye yakınsar.
+    """
+    pulled = {e["observer"] for e in events["RecordAccepted"]
+              if e["payload"]["obs_id"] == "OBS-UAV-11-090" and e["payload"]["via"] == "pull"}
+    assert pulled == C
+    late = [e for e in events["HistoryCorrection"]
+            if e["subject"] == "UAV-11" and e["payload"]["kind"] == "trust"]
+    assert {e["observer"] for e in late} == C - {"UAV-11"}  # kendi platformu için güven kararı yok
+    assert {e["t"] for e in late} == {1_025_000} and min(e["payload"]["affected_window"] for e in late) == 90
+    assert {(e["payload"]["old"], e["payload"]["new"]) for e in late} == {("Trusted", "Quarantined")}
 
 
 def test_1300_c2_confirmed_in_a_and_b(events):

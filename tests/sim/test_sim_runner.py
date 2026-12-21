@@ -122,12 +122,13 @@ def test_a_record_for_an_unreachable_recipient_is_held_until_the_heal(tmp_path, 
     inputs = mini_with((20_000, False, BRIDGES), (heal, True, BRIDGES))
     _, events = go(tmp_path, d, [record("r", sent, to=("UAV-1",))], inputs=inputs)
     assert first_seen(d, "UAV-1", "r") == window
-    assert holders(d) == {"UAV-1"}  # gönderici kaydı bekletir ama kendi kanıtı olarak değerlendirmez
     assert d.ingested == []  # geç kayıt push olarak değil uzlaştırmayla girer
+    # Gönderici kaydı bekletir ama kendi kanıtı saymaz; birleşmeden sonra yalnız pull ile alabilir.
+    assert "UAV-1" in holders(d) and holders(d) - {"UAV-1"} <= pulled(d, "r")
     late = sent // 5000 < window
-    corrections = [e["t"] for e in events if e["type"] == "HistoryCorrection"]
+    corrections = [e["t"] for e in events if e["type"] == "HistoryCorrection" and e["observer"] == "UAV-1"]
     assert corrections == ([(window + 1) * 5000] if late else [])
-    assert d.reassessed == ([("UAV-1", (sent // 5000,), window)] if late else [])
+    assert [r for r in d.reassessed if r[0] == "UAV-1"] == ([("UAV-1", (sent // 5000,), window)] if late else [])
     assert events[-1]["type"] == "RunEnd" and events[-1]["t"] == 65_000
 
 
@@ -150,7 +151,8 @@ def test_multiple_reconnections_inside_one_window_preserve_send_times(tmp_path):
     assert first_seen(d, "UAV-1", "early") == 8
     assert first_seen(d, "UAV-1", "later") == 9
     assert [(e["t"], e["observer"], e["payload"]["windows"]) for e in events
-            if e["type"] == "HistoryCorrection"] == [(45_000, "UAV-1", [5]), (50_000, "UAV-1", [8])]
+            if e["type"] == "HistoryCorrection" and e["observer"] == "UAV-1"] == [
+        (45_000, "UAV-1", [5]), (50_000, "UAV-1", [8])]
 
 
 def test_first_window_reconnection_does_not_need_an_earlier_freeze(tmp_path):
@@ -200,8 +202,10 @@ def test_peers_that_stay_connected_share_every_in_scope_record(tmp_path):
         go(tmp_path / str(seed), d, sent, inputs=mini_with(*events))
         pair = set(IDS) - {gone}
         for item in sent:
-            have = {who for who in pair if item.body["obsId"] in d.store.get(who, {})}
-            assert not have or have == pair & set(item.recipients), (seed, item.body["obsId"])
+            name = item.body["obsId"]
+            have = {who for who in pair if name in d.store.get(who, {})}
+            assert not have or pair & set(item.recipients) <= have, (seed, name)
+            assert have - set(item.recipients) <= pulled(d, name), (seed, name)
 
 
 @pytest.mark.parametrize("heal", [64_960, 64_961, 65_000])
@@ -235,15 +239,24 @@ def test_a_held_record_with_a_bad_signature_is_reported_as_rejected(tmp_path):
     assert rejected == [(45_000, "UAV-1")] and holders(d) == set()
 
 
+def pulled(doubles, name):
+    """Kaydı uzlaştırmayla (pull) alan gözlemciler."""
+    return {who for who, names in doubles.reconciled if name in names}
+
+
 @pytest.mark.parametrize("sent", [1000, 25_000, 50_000])  # kesintiden önce, kesintide, sonra
 @pytest.mark.parametrize("names", [
     ["USV-3"], ["UAV-1"], ["A"], ["B"], ["UAV-1", "USV-3"], ["A", "USV-3"], ["ALL"]])
-def test_recipient_scope_holds_in_push_and_in_reconciliation(tmp_path, names, sent):
-    scope = MINI.scenario.expand(names, "test")
+def test_recipients_are_the_push_targets_and_merges_spread_the_rest(tmp_path, names, sent):
+    """Sözleşme v0.3: recipients ilk dağıtım hedefidir. Birleşmede eş, deposundaki her kaydı sunar."""
+    scope = set(MINI.scenario.expand(names, "test"))
     d = Doubles()
-    go(tmp_path, d, [record("r", sent, to=scope)])
-    assert holders(d) == set(scope)
-    assert {who for who, _ in d.eligible} <= set(scope)  # kapsam dışına aktarılmadı bile
+    go(tmp_path, d, [record("r", sent, to=tuple(sorted(scope)))])
+    assert {who for who, name in d.ingested if name == "r"} <= scope  # push yalnız hedeflere
+    assert scope <= holders(d)  # hiçbir hedef kaybedilmez
+    assert holders(d) - scope <= pulled(d, "r")  # hedef dışındakiler yalnız birleşmede alır
+    if "USV-3" in scope and sent < 40_000:  # USV-3'ün deposundaki kayıt 40 s'deki birleşmede A'ya yayılır
+        assert holders(d) == set(IDS)
 
 
 def test_scope_from_the_input_files_and_the_default(tmp_path):
@@ -255,19 +268,24 @@ def test_scope_from_the_input_files_and_the_default(tmp_path):
     inputs = load_inputs(data)
     d = Doubles()
     go(tmp_path / "out", d, inputs.records, inputs=inputs)
+    pushed = {(who, name) for who, name in d.ingested}
+    assert pushed == {("USV-3", "default"), ("USV-3", "own"), ("USV-3", "all")}  # A'ya yol yok
+    # 40 s'deki birleşmede iki yön de eşin deposundaki her kaydı alır.
     assert {who: set(records) for who, records in d.store.items()} == {
-        "USV-3": {"default", "own", "all"}, "UAV-1": {"default", "group", "all"},
-        "USV-1": {"default", "group", "all"}}
+        who: {"default", "own", "group", "all"} for who in IDS}
 
 
-def test_scope_belongs_to_the_content_not_to_the_record_id(tmp_path):
-    """Aynı kimlikli iki çelişkili kayıt (F3): her içerik yalnız kendi alıcılarına gider."""
-    d = Doubles()
-    go(tmp_path, d, [record("x", 25_000, to=("USV-3", "UAV-1"), value="D"),
-                     record("x", 25_000, to=("USV-3",), value="N")])
-    offered = {(who, r["value"]) for who, r in d.eligible}
-    assert ("UAV-1", "D") in offered
-    assert offered <= {("UAV-1", "D"), ("USV-3", "D"), ("USV-3", "N")}  # "N" UAV-1'e, hiçbiri USV-1'e gitmez
+def test_push_targets_belong_to_the_content_not_to_the_record_id(tmp_path):
+    """Aynı kimlikli iki çelişkili kayıt (F3): push'ta her içerik yalnız kendi hedeflerine gider."""
+    class Pushes(Doubles):
+        def ingest(self, who, batch):
+            self.pushed = getattr(self, "pushed", set()) | {(who, r["value"]) for r, _ in batch}
+            return super().ingest(who, batch)
+
+    d = Pushes()
+    go(tmp_path, d, [record("x", 1000, to=("USV-3", "UAV-1"), value="D"),
+                     record("x", 1000, to=("USV-3",), value="N")])
+    assert d.pushed == {("USV-3", "D"), ("UAV-1", "D"), ("USV-3", "N")}
 
 
 def test_a_stored_record_that_was_never_sent_stops_the_run(tmp_path):
@@ -285,12 +303,17 @@ def test_repeated_merges_have_no_second_effect(tmp_path):
     go(tmp_path, d, [record("held", 25_000, to=("UAV-1",)), record("all", 26_000)],
        inputs=mini_with(*cuts))
     gained = Counter((who, name) for who, names in d.reconciled for name in names)
-    assert gained == {("UAV-1", "held"): 1, ("UAV-1", "all"): 1, ("USV-1", "all"): 1}
-    assert [(who, windows) for who, windows, _ in d.reassessed] == [("UAV-1", (5,)), ("USV-1", (5,))]
+    # "held" önce bekleme kuyruğundan UAV-1'e, sonraki birleşmelerde eşlerin deposundan USV-3'e
+    # ve USV-1'e geçer (sözleşme v0.3). Her kayıt her gözlemciye bir kez girer.
+    assert gained == {("UAV-1", "held"): 1, ("UAV-1", "all"): 1, ("USV-1", "all"): 1,
+                      ("USV-3", "held"): 1, ("USV-1", "held"): 1}
+    assert [(who, windows) for who, windows, _ in d.reassessed] == [
+        ("UAV-1", (5,)), ("USV-1", (5,)), ("USV-3", (5,)), ("USV-1", (5,))]
 
 
-def test_random_partitions_lose_nothing_and_leak_nothing(tmp_path):
-    """Sabit tohumlu 60 senaryo: son birleşmeden sonra her kayıt tam olarak alıcılarındadır."""
+def test_random_partitions_lose_nothing_and_push_only_to_recipients(tmp_path):
+    """Sabit tohumlu 60 senaryo: son birleşmeden sonra her hedef kaydı tutar; hedef dışındaki
+    gözlemci kaydı yalnız uzlaştırmayla alır (sözleşme v0.3)."""
     links = MINI.scenario.links
     subsets = [tuple(i for n, i in enumerate(IDS) if mask >> n & 1) for mask in range(1, 8)]
     for seed in range(60):
@@ -303,8 +326,10 @@ def test_random_partitions_lose_nothing_and_leak_nothing(tmp_path):
         go(tmp_path / str(seed), d, sent, inputs=mini_with(*events, (50_000, True, links)))
         for item in sent:
             name = item.body["obsId"]
-            assert {who for who, store in d.store.items() if name in store} == set(item.recipients), seed
-            assert {who for who, r in d.eligible if r == item.body} <= set(item.recipients), seed
+            have = {who for who, store in d.store.items() if name in store}
+            assert set(item.recipients) <= have, seed
+            assert have - set(item.recipients) <= pulled(d, name), seed
+            assert {who for who, pushed in d.ingested if pushed == name} <= set(item.recipients), seed
             assert all(first_seen(d, who, name) >= item.t_ms // 5000 for who in item.recipients), seed
         gained = Counter((who, name) for who, names in d.reconciled for name in names)
         assert not gained or max(gained.values()) == 1, seed
