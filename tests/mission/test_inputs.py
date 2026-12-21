@@ -100,7 +100,8 @@ def test_observation_actors_times_and_roots_match_the_synthetic_scenes():
     assert all(row["commonCause"] is None for row in k1 if row["value"] == "N")
     c2 = [row for row in rows if row["claim"] == C2]
     first = {row["observer"] for row in c2 if row["t"] == 780_000}
-    assert first == {"UAV-1", "UAV-5", "USV-3"} and len({root[observer] for observer in first}) == 3
+    assert first == {"UAV-1", "UAV-7", "USV-3"} and len({root[observer] for observer in first}) == 3
+    assert {modality[observer] for observer in first} == {"EO", "IR", "Radar"}  # plan s. 5
     assert [(row["observer"], row["t"]) for row in c2 if row["t"] > 780_000] == [("USV-6", 900_000)]
     assert all("recipients" not in row for row in c2)
     assert len([row for row in rows if row["claim"].startswith("BG-")]) == 38

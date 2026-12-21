@@ -402,7 +402,7 @@
   {
     "obsId": "OBS-0051",
     "t": 780000,
-    "observer": "UAV-5",
+    "observer": "UAV-7",
     "claim": "C2-contact7",
     "value": "D",
     "commonCause": null

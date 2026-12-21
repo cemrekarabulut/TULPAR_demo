@@ -30,7 +30,7 @@ def _reference_records() -> list[tuple]:
         (305_000, "UAV-1", C1, "N", None),
         (305_000, "UAV-2", C1, "N", None),
         (780_000, "UAV-1", C2, "D", None),
-        (780_000, "UAV-5", C2, "D", None),
+        (780_000, "UAV-7", C2, "D", None),  # plan s. 5: EO, IR ve radar; UAV-7 B grubunun IR sensörü
         (780_000, "USV-3", C2, "D", None),
         (900_000, "USV-6", C2, "D", None),
     ]
