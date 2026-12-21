@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.28)
+project(TulparSimdis LANGUAGES CXX)
+
+find_package(simVis CONFIG REQUIRED)
+find_package(OpenSceneGraph REQUIRED COMPONENTS osgText osgDB osgGA osgViewer)
+add_executable(tulpar_simdis tulpar_simdis.cpp)
+target_compile_features(tulpar_simdis PRIVATE cxx_std_20)
+target_compile_definitions(tulpar_simdis PRIVATE _USE_MATH_DEFINES NOMINMAX)
+target_compile_options(tulpar_simdis PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
+target_link_libraries(tulpar_simdis PRIVATE VSI::simVis ${OPENSCENEGRAPH_LIBRARIES})
