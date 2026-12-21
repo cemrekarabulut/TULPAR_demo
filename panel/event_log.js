@@ -1,30 +1,32 @@
 /*
- * Genel olay listesi ve dosya seçimi (WP05, Berkan).
+ * Dosya seçimi, hata kutusu ve genel olay listesi (WP05, Berkan).
  * Yalnız ayrıştırılmış replay'i gösterir: süzme ve sayfalama görüntü durumudur, olay değiştirilmez.
- * Ağ isteği, canlı bağlantı veya komut gönderme yoktur.
+ * Gözlemci süzgeci yalnız o gözlemcinin olaylarını gösterir; bir gözlemcinin sonucu başka satırlara
+ * kopyalanmaz. Ağ isteği, canlı bağlantı veya komut gönderme yoktur.
  */
 (function (global) {
   "use strict";
 
   var PAGE_SIZE = 200;
+  var NO_OBSERVER = "\u0000none";  // gözlemcisi null olan olaylar için seçenek değeri
   var doc = global.document;
-  var state = { result: null, filtered: [], page: 0 };
+  var Panel = global.TulparPanel;
+  var view = { filtered: [], page: 0, open: null };  // open: ham JSON'u açık olayın seq'i
 
   function $(id) { return doc.getElementById(id); }
-
-  function formatTime(ms) {
-    var total = Math.floor(ms / 1000);
-    var mm = String(Math.floor(total / 60)).padStart(2, "0");
-    var ss = String(total % 60).padStart(2, "0");
-    var rest = String(ms % 1000).padStart(3, "0");
-    return mm + ":" + ss + "." + rest;
-  }
 
   function cell(text, className) {
     var td = doc.createElement("td");
     td.textContent = text;  // innerHTML kullanılmaz; dosya içeriği metin olarak gösterilir
     if (className) td.className = className;
     return td;
+  }
+
+  function option(value, text) {
+    var opt = doc.createElement("option");
+    opt.value = value;
+    opt.textContent = text;
+    return opt;
   }
 
   function showProblems(title, problems) {
@@ -43,77 +45,104 @@
     box.hidden = false;
   }
 
-  function fillTypeFilter(events) {
-    var select = $("type-filter");
+  function fillFilters(events) {
     var types = Array.from(new Set(events.map(function (e) { return e.type; }))).sort();
-    select.replaceChildren();
-    var all = doc.createElement("option");
-    all.value = "";
-    all.textContent = "Tüm türler (" + types.length + ")";
-    select.appendChild(all);
-    types.forEach(function (type) {
-      var opt = doc.createElement("option");
-      opt.value = type;
-      opt.textContent = type;
-      select.appendChild(opt);
-    });
-    select.disabled = events.length === 0;
-    $("text-filter").disabled = events.length === 0;
+    var select = $("type-filter");
+    select.replaceChildren(option("", "Tüm türler (" + types.length + ")"));
+    types.forEach(function (type) { select.appendChild(option(type, type)); });
+
+    var observers = Array.from(new Set(events.map(function (e) { return e.observer; })
+      .filter(function (o) { return o !== null; }))).sort();
+    var obs = $("observer-filter");
+    obs.replaceChildren(option("", "Tüm gözlemciler (" + observers.length + ")"));
+    if (events.some(function (e) { return e.observer === null; })) obs.appendChild(option(NO_OBSERVER, "Gözlemcisiz olaylar"));
+    observers.forEach(function (o) { obs.appendChild(option(o, o)); });
+
+    var empty = events.length === 0;
+    ["type-filter", "text-filter", "observer-filter", "window-only"].forEach(function (id) { $(id).disabled = empty; });
   }
 
   function applyFilter() {
-    var events = state.result && state.result.ok ? state.result.events : [];
+    var events = Panel.events();
     var type = $("type-filter").value;
+    var observer = $("observer-filter").value;
     var needle = $("text-filter").value.trim().toLowerCase();
-    state.filtered = events.filter(function (e) {
+    var w = global.TulparReplay.WINDOW_MS;
+    var windowStart = Math.floor(Panel.get().cursor / w) * w;
+    var windowOnly = $("window-only").checked;
+    view.filtered = events.filter(function (e) {
       if (type && e.type !== type) return false;
+      if (observer === NO_OBSERVER ? e.observer !== null : observer && e.observer !== observer) return false;
+      if (windowOnly && (e.t < windowStart || e.t >= windowStart + w)) return false;
       if (!needle) return true;
       return [e.observer, e.subject, JSON.stringify(e.payload)].some(function (v) {
         return v !== null && String(v).toLowerCase().indexOf(needle) >= 0;
       });
     });
-    state.page = 0;
+    view.page = 0;
     render();
   }
 
   function render() {
     var body = $("event-rows");
     body.replaceChildren();
-    var pages = Math.max(1, Math.ceil(state.filtered.length / PAGE_SIZE));
-    var start = state.page * PAGE_SIZE;
-    state.filtered.slice(start, start + PAGE_SIZE).forEach(function (e) {
+    var pages = Math.max(1, Math.ceil(view.filtered.length / PAGE_SIZE));
+    var start = view.page * PAGE_SIZE;
+    view.filtered.slice(start, start + PAGE_SIZE).forEach(function (e) {
       var tr = doc.createElement("tr");
+      var open = view.open === e.seq;
+      tr.className = "event" + (open ? " open" : "");
+      tr.tabIndex = 0;
+      tr.setAttribute("aria-expanded", open ? "true" : "false");
+      tr.title = "Ham JSON için tıklayın";
       tr.append(
         cell(String(e.seq), "num"),
-        cell(formatTime(e.t), "num"),
+        cell(Panel.formatTime(e.t), "num"),
         cell(e.type),
         cell(e.observer === null ? "—" : e.observer),
         cell(e.subject === null ? "—" : e.subject),
         cell(JSON.stringify(e.payload), "payload")
       );
+      var toggle = function () { view.open = open ? null : e.seq; render(); };
+      tr.addEventListener("click", toggle);
+      tr.addEventListener("keydown", function (ev) { if (ev.key === "Enter") toggle(); });
       body.appendChild(tr);
+      if (open) {
+        // Ham JSON: replay satırı olduğu gibi, yalnız metin olarak (innerHTML yok).
+        var detail = doc.createElement("tr");
+        detail.className = "raw";
+        var td = doc.createElement("td");
+        td.colSpan = 6;
+        var pre = doc.createElement("pre");
+        pre.textContent = JSON.stringify(e, null, 2);
+        td.appendChild(pre);
+        detail.appendChild(td);
+        body.appendChild(detail);
+      }
     });
-    $("page-info").textContent = state.filtered.length
-      ? "Sayfa " + (state.page + 1) + " / " + pages + " · " + state.filtered.length + " olay"
+    $("page-info").textContent = view.filtered.length
+      ? "Sayfa " + (view.page + 1) + " / " + pages + " · " + view.filtered.length + " olay"
       : "Gösterilecek olay yok";
-    $("prev-page").disabled = state.page === 0;
-    $("next-page").disabled = state.page >= pages - 1;
+    $("prev-page").disabled = view.page === 0;
+    $("next-page").disabled = view.page >= pages - 1;
   }
 
   function showResult(result) {
-    state.result = result;
     var summary = $("summary");
     $("test-only").hidden = !result.testOnly;
     if (result.ok) {
       var events = result.events;
       summary.textContent = result.sourceName + " · " + events.length + " olay · " +
-        formatTime(events[0].t) + " – " + formatTime(events[events.length - 1].t);
+        Panel.formatTime(events[0].t) + " – " + Panel.formatTime(events[events.length - 1].t);
       showProblems("", []);
     } else {
       summary.textContent = result.sourceName + " açılamadı";
       showProblems("Dosya okunamadı. Hiçbir olay gösterilmiyor:", result.problems);
     }
-    fillTypeFilter(result.ok ? result.events : []);
+    fillFilters(result.ok ? result.events : []);
+    var last = result.ok ? result.events[result.events.length - 1].t : 0;
+    // Yeni dosya: imleç koşu sonunda, gözlemci ve yer imleri sıfır. Kartlar bu durumdan beslenir.
+    Panel.set({ result: result, cursor: last, observer: "", bookmarks: [] });
     applyFilter();
   }
 
@@ -125,7 +154,7 @@
       showResult(global.TulparReplay.parseBytes(reader.result, file.name));
     };
     reader.onerror = function () {
-      showResult({ ok: false, sourceName: file.name, testOnly: false, events: [],
+      showResult({ ok: false, sourceName: file.name, testOnly: false, events: [], runEnd: null,
                    problems: ["dosya okunamadı (" + (reader.error && reader.error.name) + ")"] });
     };
     reader.readAsArrayBuffer(file);
@@ -140,12 +169,21 @@
     });
     $("type-filter").addEventListener("change", applyFilter);
     $("text-filter").addEventListener("input", applyFilter);
-    $("prev-page").addEventListener("click", function () { state.page -= 1; render(); });
-    $("next-page").addEventListener("click", function () { state.page += 1; render(); });
-    fillTypeFilter([]);
+    $("window-only").addEventListener("change", applyFilter);
+    $("observer-filter").addEventListener("change", function () {
+      var v = $("observer-filter").value;
+      Panel.set({ observer: v === NO_OBSERVER ? "" : v });
+      applyFilter();
+    });
+    $("prev-page").addEventListener("click", function () { view.page -= 1; render(); });
+    $("next-page").addEventListener("click", function () { view.page += 1; render(); });
+    Panel.on(function (state, changed) {
+      if (changed.cursor && $("window-only").checked) applyFilter();
+    });
+    fillFilters([]);
     render();
   }
 
-  global.TulparEventLog = Object.freeze({ showResult: showResult, formatTime: formatTime });
+  global.TulparEventLog = Object.freeze({ showResult: showResult, formatTime: Panel.formatTime });
   doc.addEventListener("DOMContentLoaded", init);
 })(window);

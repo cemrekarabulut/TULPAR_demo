@@ -3,8 +3,21 @@
 // tests/visual/test_parity.py onu doğrudan okur, tests/visual/parity.html tarayıcıda çalıştırır.
 // Girdi: "text" (UTF-8 kodlanır) veya "hex" (ham baytlar). Beklenen: "count" (açılır ve olay sayısı)
 // ya da "problems" (tam liste) / "problem_prefixes" (JSON motor mesajı farklı olabilir) /
-// "problem_count" + "last_problem".
+// "problem_count" + "last_problem". İsteğe bağlı: "file_name" (varsayılan case.TEST_ONLY.jsonl) ve
+// "test_only" (TEST ONLY etiketi beklenip beklenmediği).
 window.TULPAR_PARITY_CASES = [
+  {"name": "RunEnd INCOMPLETE status labels TEST ONLY even with a plain file name",
+   "file_name": "replay.jsonl",
+   "text": "{\"seq\":0,\"t\":0,\"type\":\"RunEnd\",\"observer\":null,\"subject\":null,\"payload\":{\"run_id\":\"TEST-ONLY-RUN\",\"status\":\"INCOMPLETE / TEST ONLY\"}}\n",
+   "count": 1, "test_only": true},
+  {"name": "plain file name and COMPLETE status are not labelled",
+   "file_name": "replay.jsonl",
+   "text": "{\"seq\":0,\"t\":0,\"type\":\"RunEnd\",\"observer\":null,\"subject\":null,\"payload\":{\"run_id\":\"TEST-ONLY-RUN\",\"status\":\"COMPLETE\"}}\n",
+   "count": 1, "test_only": false},
+  {"name": "engine INCOMPLETE file name is labelled",
+   "file_name": "replay.INCOMPLETE.jsonl",
+   "text": "{\"seq\":0,\"t\":0,\"type\":\"SampleEvent\",\"observer\":null,\"subject\":null,\"payload\":{}}\n",
+   "count": 1, "test_only": true},
   {"name": "two valid events",
    "text": "{\"seq\":0,\"t\":0,\"type\":\"SampleEvent\",\"observer\":null,\"subject\":null,\"payload\":{\"label\":\"TEST ONLY\"}}\n{\"seq\":1,\"t\":5,\"type\":\"SampleEvent\",\"observer\":\"TEST-A\",\"subject\":null,\"payload\":{\"label\":\"TEST ONLY\"}}\n",
    "count": 2},

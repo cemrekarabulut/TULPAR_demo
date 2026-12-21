@@ -11,21 +11,13 @@
 <body>
   <header class="top">
     <h1>Replay görüntüleyici</h1>
-    <p class="note">Çevrimdışı ve salt okunur. Tamamlanmış bir replay JSONL dosyasını gösterir; hesaplama veya kontrol yapmaz.</p>
+    <p class="note">Çevrimdışı ve salt okunur. Tamamlanmış bir replay JSONL dosyasını gösterir; hesaplama veya kontrol yapmaz. Bütün kartlar aynı yüklenmiş dosyadan beslenir.</p>
   </header>
 
-  <section class="controls" aria-label="Dosya seçimi ve süzme">
+  <section class="controls" aria-label="Dosya seçimi">
     <label class="file">
       <span>Replay dosyası</span>
       <input id="file-input" type="file" accept=".jsonl,.json,.txt,application/x-ndjson">
-    </label>
-    <label>
-      <span>Olay türü</span>
-      <select id="type-filter"></select>
-    </label>
-    <label>
-      <span>Metin süz (gözlemci, konu, payload)</span>
-      <input id="text-filter" type="search" autocomplete="off">
     </label>
   </section>
 
@@ -36,20 +28,97 @@
 
   <div id="problems" class="problems" role="alert" hidden></div>
 
-  <table class="events">
-    <thead>
-      <tr><th>seq</th><th>t (dd:ss.ms)</th><th>type</th><th>observer</th><th>subject</th><th>payload</th></tr>
-    </thead>
-    <tbody id="event-rows"></tbody>
-  </table>
+  <section id="run-bar" class="run-bar" aria-label="Üst şerit: koşu bilgisi (RunEnd olayından)"></section>
 
-  <nav class="pager" aria-label="Sayfalar">
-    <button id="prev-page" type="button">Önceki</button>
-    <span id="page-info"></span>
-    <button id="next-page" type="button">Sonraki</button>
-  </nav>
+  <section class="timeline" aria-label="Zaman kaydırıcısı ve yer imleri">
+    <div class="timeline-row">
+      <button id="to-start" type="button" title="Başa">⏮</button>
+      <button id="step-back" type="button" title="Bir pencere geri (5 s)">−5 s</button>
+      <input id="cursor" type="range" min="0" max="0" step="1000" value="0" aria-label="Zaman imleci">
+      <button id="step-fwd" type="button" title="Bir pencere ileri (5 s)">+5 s</button>
+      <button id="to-end" type="button" title="Sona">⏭</button>
+      <span id="cursor-label" class="cursor-label"></span>
+    </div>
+    <div class="timeline-row">
+      <span class="muted">Plan yer imleri (SIMDIS ile ortak):</span>
+      <ul id="plan-bookmarks" class="bookmarks" aria-label="Plan yer imleri"></ul>
+    </div>
+    <div class="timeline-row">
+      <button id="bookmark-add" type="button">Yer imi ekle</button>
+      <ul id="bookmark-list" class="bookmarks" aria-label="Manuel yer imleri"></ul>
+      <span class="muted">Manuel yer imleri yalnız bu sayfa açıkken tutulur.</span>
+    </div>
+  </section>
+
+  <div class="cards">
+    <section class="card" aria-labelledby="topology-title">
+      <h2 id="topology-title">Topoloji</h2>
+      <div id="topology" class="topology"></div>
+      <div id="topology-legend" class="legend"></div>
+    </section>
+    <section class="card" aria-labelledby="commands-title">
+      <h2 id="commands-title">Komut şeridi</h2>
+      <div id="command-strip" class="command-strip">
+        <div id="satcom-band-wrap" hidden>
+          <div id="satcom-band" class="band" aria-hidden="true"></div>
+          <div id="satcom-band-label" class="muted"></div>
+        </div>
+        <p id="command-empty" class="muted"></p>
+        <table id="command-table" class="command-table" hidden>
+          <thead>
+            <tr><th>Komut</th><th>Alıcı</th><th>Teslim</th><th>Doğrulama</th><th>Uygulama</th></tr>
+          </thead>
+          <tbody id="command-rows"></tbody>
+        </table>
+        <p class="muted">Teslim sütunu simülasyon olaylarından gelir. Doğrulama ve uygulama yükleri sözleşmede dondurulunca dolacak. Komutlar önceden tanımlı senaryo girdileridir (scripted_demo).</p>
+      </div>
+    </section>
+    <section class="card pending-cards" aria-labelledby="pending-title">
+      <h2 id="pending-title">Henüz gösterilmeyen kartlar</h2>
+      <p class="muted">19×19 yerel güven matrisi, LLR grafiği ve durum halkaları: <code>LlrUpdate</code>, <code>TrustState</code>, <code>ClaimClass</code> yükleri ve durum adları ortak sözleşmede dondurulmadı (v0.1 açık karar 3–4). Panel bu değerleri tahmin etmez veya hesaplamaz; olaylar aşağıdaki listede ham hâliyle görünür.</p>
+    </section>
+  </div>
+
+  <section class="log" aria-labelledby="log-title">
+    <h2 id="log-title">Olay günlüğü</h2>
+    <div class="controls">
+      <label>
+        <span>Olay türü</span>
+        <select id="type-filter"></select>
+      </label>
+      <label>
+        <span>Gözlemci</span>
+        <select id="observer-filter"></select>
+      </label>
+      <label>
+        <span>Metin süz (gözlemci, konu, payload)</span>
+        <input id="text-filter" type="search" autocomplete="off">
+      </label>
+      <label class="check">
+        <input id="window-only" type="checkbox">
+        <span>Yalnız imlecin penceresi</span>
+      </label>
+    </div>
+
+    <table class="events">
+      <thead>
+        <tr><th>seq</th><th>t (dd:ss.ms)</th><th>type</th><th>observer</th><th>subject</th><th>payload</th></tr>
+      </thead>
+      <tbody id="event-rows"></tbody>
+    </table>
+
+    <nav class="pager" aria-label="Sayfalar">
+      <button id="prev-page" type="button">Önceki</button>
+      <span id="page-info"></span>
+      <button id="next-page" type="button">Sonraki</button>
+    </nav>
+  </section>
 
   <script src="replay.js"></script>
+  <script src="state.js"></script>
   <script src="event_log.js"></script>
+  <script src="timeline.js"></script>
+  <script src="topology.js"></script>
+  <script src="commands.js"></script>
 </body>
 </html>

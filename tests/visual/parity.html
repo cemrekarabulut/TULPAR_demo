@@ -30,6 +30,7 @@
       // test_parity.py içindeki check() ile aynı karşılaştırma.
       function check(c, r) {
         var p = r.problems;
+        if (c.test_only !== undefined && r.testOnly !== c.test_only) return false;
         if (c.count !== undefined) return r.ok && r.events.length === c.count;
         if (r.ok) return false;
         if (c.problems && !same(p, c.problems)) return false;
@@ -43,7 +44,7 @@
 
       var cases = window.TULPAR_PARITY_CASES, failures = [];
       cases.forEach(function (c) {
-        var r = window.TulparReplay.parseBytes(bytesOf(c).buffer, "case.TEST_ONLY.jsonl");
+        var r = window.TulparReplay.parseBytes(bytesOf(c).buffer, c.file_name || "case.TEST_ONLY.jsonl");
         if (!check(c, r)) failures.push(c.name + " -> " + JSON.stringify({ok: r.ok, n: r.events.length, problems: r.problems}));
       });
       var line = (failures.length ? "PARITY FAIL " : "PARITY PASS ") + (cases.length - failures.length) + "/" + cases.length;

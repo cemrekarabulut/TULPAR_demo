@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
@@ -63,6 +64,28 @@ class ReplayView:
         for event in self.events:
             counts[event["type"]] = counts.get(event["type"], 0) + 1
         return MappingProxyType(dict(sorted(counts.items())))
+
+    # Zaman indeksi: olaylar t'ye göre sıralıdır (okuyucu denetler), arama ikili aramadır.
+
+    def index_at(self, t_ms: int) -> int:
+        """t_ms anına kadar (dahil) gerçekleşmiş olay sayısı; imleç konumu için."""
+        return bisect_right(self.events, t_ms, key=lambda e: e["t"])
+
+    def events_between(self, start_ms: int, end_ms: int) -> tuple[Mapping[str, Any], ...]:
+        """start_ms <= t < end_ms aralığındaki olaylar (ör. bir pencere)."""
+        lo = bisect_left(self.events, start_ms, key=lambda e: e["t"])
+        return self.events[lo:bisect_left(self.events, end_ms, key=lambda e: e["t"])]
+
+    @property
+    def run_end(self) -> Mapping[str, Any] | None:
+        """Son olay RunEnd ise yükü (sözleşmede dondurulmuş: run_id, scenario_id, status...)."""
+        last = self.events[-1]
+        return last["payload"] if last["type"] == "RunEnd" else None
+
+    @property
+    def run_id(self) -> str | None:
+        end = self.run_end
+        return end.get("run_id") if end else None
 
 
 def _reject_constant(name: str) -> Any:
@@ -156,7 +179,10 @@ def load_replay(path: str | Path) -> ReplayView:
         raise ReplayError(path, problems)
 
     frozen = tuple(MappingProxyType(e) for e in events)
-    test_only = any(marker in path.name.upper() for marker in TEST_ONLY_MARKERS)
+    last = frozen[-1]
+    status = last["payload"].get("status") if last["type"] == "RunEnd" else None
+    test_only = any(marker in path.name.upper() for marker in TEST_ONLY_MARKERS) or (
+        isinstance(status, str) and any(m in status.upper() for m in ("INCOMPLETE", "TEST ONLY")))
     return ReplayView(source_name=path.name, events=frozen, test_only=test_only)
 
 
@@ -173,6 +199,11 @@ def main(argv: list[str]) -> int:
         return 1
     label = " [TEST ONLY]" if view.test_only else ""
     print(f"{view.source_name}{label}: {len(view.events)} olay, t {view.first_t}-{view.last_t} ms")
+    end = view.run_end
+    if end:
+        print(f"  RunId {end.get('run_id')} · senaryo {end.get('scenario_id')} · {end.get('status')}")
+    else:
+        print("  RunEnd olayı yok: RunId gösterilemiyor")
     for name, count in view.type_counts().items():
         print(f"  {name}: {count}")
     return 0
