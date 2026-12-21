@@ -1,4 +1,4 @@
-"""Ortak tipler, sözleşme v0.2. Yazma sahibi: Özgür (WP04).
+"""Ortak tipler, sözleşme v0.3. Demo sahibi: Çağlar (tek sahip).
 
 Burada yalnız birden çok paketin paylaştığı kimlikler, olay zarfları ve Özgür'ün
 paketlerinin (crypto, evidence, audit) döndürdüğü sonuçlar tanımlıdır. Diğer
@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping, Required, TypedDict
 
-CONTRACT_VERSION = "0.2"
+CONTRACT_VERSION = "0.3"
 
 WINDOW_MS = 5_000
 """Değerlendirme penceresi (plan: 5 s). `data/scenario.json` içindeki `time.window_ms` ve

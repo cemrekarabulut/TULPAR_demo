@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "schemas/replay_event.schema.json",
-  "title": "TULPAR demo replay event, contract v0.1",
-  "description": "One line of replay.jsonl. seq and t are assigned only by the runner's writer (engine/sim/replay_writer.py). Payload fields are frozen only for the event types listed under allOf; the other payloads are owned and frozen later by their producers. Python mirror: engine/contracts.py (EVENT_PRODUCERS, REQUIRED_PAYLOAD).",
+  "title": "TULPAR demo replay event, contract v0.3",
+  "description": "One line of replay.jsonl. seq and t are assigned only by the runner's writer (engine/sim/replay_writer.py). Every event type has frozen payload fields (allOf); extra fields are allowed. Python mirror: engine/contracts.py (EVENT_PRODUCERS, REQUIRED_PAYLOAD, PAYLOAD_VALUES, PEER_SUBJECT).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -71,7 +71,7 @@
       "if": {
         "properties": {
           "type": {
-            "const": "PlatformSample"
+            "const": "ChannelState"
           }
         }
       },
@@ -79,14 +79,99 @@
         "properties": {
           "payload": {
             "required": [
-              "kind",
-              "group",
-              "x_cm",
-              "y_cm",
-              "z_cm",
-              "lat_deg",
-              "lon_deg",
-              "course_deg"
+              "window",
+              "channel",
+              "old",
+              "new",
+              "reason",
+              "evidence"
+            ],
+            "properties": {
+              "old": {
+                "enum": [
+                  "Normal",
+                  "Flagged",
+                  "Limited"
+                ]
+              },
+              "new": {
+                "enum": [
+                  "Normal",
+                  "Flagged",
+                  "Limited"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ClaimClass"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "window",
+              "old",
+              "new",
+              "llr",
+              "thresholds",
+              "reason"
+            ],
+            "properties": {
+              "old": {
+                "enum": [
+                  null,
+                  "Reported",
+                  "Corroborated",
+                  "Confirmed",
+                  "Refuted",
+                  "Contested",
+                  "Retracted",
+                  "Unknown"
+                ]
+              },
+              "new": {
+                "enum": [
+                  "Reported",
+                  "Corroborated",
+                  "Confirmed",
+                  "Refuted",
+                  "Contested",
+                  "Retracted",
+                  "Unknown"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "CommandApplied"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "command_id",
+              "recipient",
+              "window",
+              "stage",
+              "action",
+              "delivered_ms"
             ]
           }
         }
@@ -96,7 +181,7 @@
       "if": {
         "properties": {
           "type": {
-            "const": "LinkChange"
+            "const": "CommandDelivered"
           }
         }
       },
@@ -104,30 +189,10 @@
         "properties": {
           "payload": {
             "required": [
-              "a",
-              "b",
-              "state"
-            ]
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "type": {
-            "const": "SatcomState"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "payload": {
-            "required": [
-              "state",
-              "endpoint",
-              "one_way_delay_ms",
-              "parameter_source"
+              "command_id",
+              "gateway",
+              "issued_ms",
+              "sent_ms"
             ]
           }
         }
@@ -157,7 +222,7 @@
       "if": {
         "properties": {
           "type": {
-            "const": "CommandDelivered"
+            "const": "CommandRejected"
           }
         }
       },
@@ -166,10 +231,137 @@
           "payload": {
             "required": [
               "command_id",
-              "gateway",
-              "issued_ms",
-              "sent_ms"
+              "reason",
+              "signers"
             ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "CommandVerified"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "command_id",
+              "signers"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "DigestMismatch"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "local_digest",
+              "peer_digest"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "HistoryCorrection"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "window",
+              "affected_window",
+              "kind",
+              "old",
+              "new",
+              "reason"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "LinkChange"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "a",
+              "b",
+              "state"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "LlrUpdate"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "window",
+              "old",
+              "new",
+              "llr",
+              "class",
+              "thresholds",
+              "positive",
+              "negative",
+              "n_positive",
+              "n_negative",
+              "m_positive",
+              "m_negative",
+              "contributions"
+            ],
+            "properties": {
+              "class": {
+                "enum": [
+                  "Reported",
+                  "Corroborated",
+                  "Confirmed",
+                  "Refuted",
+                  "Contested",
+                  "Retracted",
+                  "Unknown"
+                ]
+              }
+            }
           }
         }
       }
@@ -202,6 +394,104 @@
       "if": {
         "properties": {
           "type": {
+            "const": "PlatformSample"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "kind",
+              "group",
+              "x_cm",
+              "y_cm",
+              "z_cm",
+              "lat_deg",
+              "lon_deg",
+              "course_deg"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "PullDone"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "offered",
+              "added",
+              "affected_windows"
+            ]
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "RecordAccepted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "record_id",
+              "obs_id",
+              "window",
+              "via"
+            ],
+            "properties": {
+              "via": {
+                "enum": [
+                  "push",
+                  "pull"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "RecordRejected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "record_id",
+              "obs_id",
+              "reason"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
             "const": "RunEnd"
           }
         }
@@ -218,6 +508,91 @@
               "undelivered_commands",
               "undelivered_records"
             ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "SatcomState"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "state",
+              "endpoint",
+              "one_way_delay_ms",
+              "parameter_source"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "TaskStatus"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "task_id",
+              "recipient",
+              "window",
+              "previous",
+              "status",
+              "reason",
+              "command_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "TrustState"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "window",
+              "old",
+              "new",
+              "reason",
+              "proof"
+            ],
+            "properties": {
+              "old": {
+                "enum": [
+                  "Trusted",
+                  "Watch",
+                  "Restricted",
+                  "Quarantined"
+                ]
+              },
+              "new": {
+                "enum": [
+                  "Trusted",
+                  "Watch",
+                  "Restricted",
+                  "Quarantined"
+                ]
+              }
+            }
           }
         }
       }

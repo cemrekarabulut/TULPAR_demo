@@ -1,4 +1,4 @@
-"""Runner ile paketler arasındaki çağrı sözleşmesi, v0.2. Yazma sahibi: Özgür (WP04).
+"""Runner ile paketler arasındaki çağrı sözleşmesi, v0.3. Demo sahibi: Çağlar (tek sahip).
 
 Buradaki işlev imzaları ve sonuç alanları, `engine/sim/runner.py` (033f1ee) ile
 `engine/security` (4b0755e) arasında zaten kullanılan arayüzden alınmıştır; yeni
@@ -29,7 +29,8 @@ from engine.types import (
 __all__ = [
     "protocol_members",
     "CONTRACT_VERSION", "DRAFT_FIELDS", "REPLAY_FIELDS", "EVENT_PRODUCERS", "EVENT_TYPES",
-    "REQUIRED_PAYLOAD", "MODULE_FUNCTIONS", "ContractError", "SetupError", "validate_draft",
+    "REQUIRED_PAYLOAD", "PAYLOAD_VALUES", "PEER_SUBJECT", "TRUST_STATES", "CHANNEL_STATES",
+    "CLAIM_CLASSES", "MODULE_FUNCTIONS", "ContractError", "SetupError", "validate_draft",
     "validate_replay_event", "missing_functions",
 ]
 
@@ -62,12 +63,49 @@ REQUIRED_PAYLOAD: Mapping[str, tuple[str, ...]] = MappingProxyType({
     "LscDecision": ("request_id", "window", "accepted", "reasons", "zones", "from_cm", "waypoint_cm"),
     "RunEnd": ("run_id", "scenario_id", "status", "missing", "windows", "undelivered_commands",
                "undelivered_records"),
+    # v0.3: WP04 (engine.crypto, engine.evidence)
+    "RecordAccepted": ("record_id", "obs_id", "window", "via"),
+    "RecordRejected": ("record_id", "obs_id", "reason"),
+    "DigestMismatch": ("local_digest", "peer_digest"),
+    "PullDone": ("offered", "added", "affected_windows"),
+    "CommandVerified": ("command_id", "signers"),
+    "CommandRejected": ("command_id", "reason", "signers"),
+    # v0.3: WP01 (engine.security)
+    "LlrUpdate": ("window", "old", "new", "llr", "class", "thresholds", "positive", "negative",
+                  "n_positive", "n_negative", "m_positive", "m_negative", "contributions"),
+    "ClaimClass": ("window", "old", "new", "llr", "thresholds", "reason"),
+    "ChannelState": ("window", "channel", "old", "new", "reason", "evidence"),
+    "TrustState": ("window", "old", "new", "reason", "proof"),
+    "HistoryCorrection": ("window", "affected_window", "kind", "old", "new", "reason"),
+    # v0.3: WP03 (engine.mission)
+    "CommandApplied": ("command_id", "recipient", "window", "stage", "action", "delivered_ms"),
+    "TaskStatus": ("task_id", "recipient", "window", "previous", "status", "reason", "command_id"),
 })
-"""Yükü dondurulmuş olay türlerinin asgari payload alanları (fazlası serbest).
+"""Her olay türünün asgari payload alanları (fazlası serbest).
 
-v0.1'de yalnız WP02'nin yazdığı türler dondurulmuştur. Evidence, security ve
-mission yükleri sahipleri tarafından dondurulana kadar yalnız zarf denetlenir.
+v0.1'de yalnız WP02'nin türleri dondurulmuştu. v0.3 bütün türleri, 19 platformluk gerçek
+koşudaki yüklerden dondurur (docs/contract.md, Kararlar 9). Python ve JSON şeması aynıdır.
 """
+
+TRUST_STATES = ("Trusted", "Watch", "Restricted", "Quarantined")
+"""Platform güveni. Demoda yalnız Trusted -> Quarantined (F3) üretilir; Probation yok (karar 1)."""
+CHANNEL_STATES = ("Normal", "Flagged", "Limited")
+"""Kanal durumu. Normal, RSD'deki OK'nin karşılığıdır (karar 1)."""
+CLAIM_CLASSES = ("Reported", "Corroborated", "Confirmed", "Refuted", "Contested", "Retracted",
+                 "Unknown")
+"""İddia sınıfları (engine/security/fusion.py)."""
+
+PAYLOAD_VALUES: Mapping[str, Mapping[str, tuple[str | None, ...]]] = MappingProxyType({
+    "TrustState": {"old": TRUST_STATES, "new": TRUST_STATES},
+    "ChannelState": {"old": CHANNEL_STATES, "new": CHANNEL_STATES},
+    "ClaimClass": {"old": (None, *CLAIM_CLASSES), "new": CLAIM_CLASSES},
+    "LlrUpdate": {"class": CLAIM_CLASSES},
+    "RecordAccepted": {"via": ("push", "pull")},
+})
+"""Değeri sabit bir kümeden gelen payload alanları. Panelin renkleri bu adlara bağlıdır."""
+
+PEER_SUBJECT = frozenset({"DigestMismatch", "PullDone"})
+"""`subject` alanı uzlaştırmadaki eşin kimliği olan, null olamayan türler (karar 7)."""
 
 MODULE_FUNCTIONS: Mapping[str, tuple[str, ...]] = MappingProxyType({
     "crypto": ("load_key_context", "verify_record", "verify_command"),
@@ -316,3 +354,8 @@ def _check_body(type_: str, observer: Any, subject: Any, payload: Any) -> None:
         raise ContractError(f"{type_}: payload nesne olmalı")
     if absent := [k for k in REQUIRED_PAYLOAD.get(type_, ()) if k not in payload]:
         raise ContractError(f"{type_}: payload eksik alanlar {absent}")
+    for key, allowed in PAYLOAD_VALUES.get(type_, {}).items():
+        if payload[key] not in allowed:
+            raise ContractError(f"{type_}: payload.{key} = {payload[key]!r}, beklenen {list(allowed)}")
+    if type_ in PEER_SUBJECT and not subject:
+        raise ContractError(f"{type_}: subject uzlaştırmadaki eşin kimliği olmalı")

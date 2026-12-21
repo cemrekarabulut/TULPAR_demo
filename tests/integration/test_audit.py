@@ -21,7 +21,8 @@ def _events(*, samples=1, run_id="RUN-A", value="D"):
         add(n * 1000, "PlatformSample", {k: 0 for k in REQUIRED_PAYLOAD["PlatformSample"]}, subject="UAV-1")
     add(5000, "RecordAccepted", {"record_id": "r1", "obs_id": "O1", "window": 0, "via": "push"},
         "USV-3", "UAV-1")
-    add(5000, "ClaimClass", {"claim": "C1", "new": "Reported", "value": value}, "USV-3", "C1")
+    add(5000, "ClaimClass", {"window": 1, "old": None, "new": "Reported", "llr": 0, "thresholds": {},
+                             "reason": "test", "claim": "C1", "value": value}, "USV-3", "C1")
     add(10_000, "RunEnd", {"run_id": run_id, "scenario_id": "S", "status": "COMPLETE", "missing": [],
                            "windows": 2, "undelivered_commands": [], "undelivered_records": []})
     return events

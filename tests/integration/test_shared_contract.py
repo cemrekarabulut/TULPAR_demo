@@ -78,7 +78,7 @@ def _sample(**payload):
 
 
 def test_contract_version_and_window():
-    assert CONTRACT_VERSION == "0.2"
+    assert CONTRACT_VERSION == "0.3"
     assert WINDOW_MS == 5000
     assert (window_of(0), window_of(4999), window_of(5000), window_of(5001)) == (0, 0, 1, 1)
     for bad in (-1, 1.5, True, "5000"):
@@ -123,7 +123,7 @@ def test_owned_results_are_frozen_and_carry_runner_fields():
 def test_event_producers_are_disjoint_and_complete():
     counted = sum(len(v) for v in EVENT_PRODUCERS.values())
     assert counted == len(EVENT_TYPES) == 20
-    assert set(REQUIRED_PAYLOAD) <= EVENT_PRODUCERS["sim"]
+    assert set(REQUIRED_PAYLOAD) == EVENT_TYPES  # v0.3: her türün yükü dondurulmuş
 
 
 def test_replay_schema_mirrors_contract():
@@ -151,9 +151,12 @@ def test_input_schemas_freeze_only_transport_and_consumer_fields():
 
 def test_validate_draft_accepts_owned_events():
     validate_draft("sim", _sample())
-    validate_draft("evidence", {"type": "RecordRejected", "subject": "OBS-1",
-                                "payload": {"reason": "bad-signature"}})
-    validate_draft("security", {"type": "TrustState", "observer": "UAV-1", "subject": "UAV-11"})
+    validate_draft("evidence", {"type": "RecordRejected", "subject": "UAV-1", "payload": {
+        "record_id": "r1", "obs_id": "OBS-1", "reason": "bad-signature"}})
+    validate_draft("evidence", {"type": "PullDone", "observer": "UAV-1", "subject": "USV-3", "payload": {
+        "offered": 1, "added": 0, "affected_windows": []}})
+    validate_draft("security", {"type": "TrustState", "observer": "UAV-1", "subject": "UAV-11", "payload": {
+        "window": 90, "old": "Trusted", "new": "Quarantined", "reason": "F3/G3", "proof": None}})
     assert DRAFT_FIELDS == {"type", "observer", "subject", "payload"}
 
 
@@ -164,6 +167,10 @@ def test_validate_draft_accepts_owned_events():
     ("evidence", {"type": "PullDone", "payload": []}),             # payload nesne değil
     ("security", {"type": "TrustState", "observer": 7}),           # kimlik metin değil
     ("sim", {"type": "PlatformSample", "payload": {"x_cm": 1}}),   # dondurulmuş alan eksik
+    ("security", {"type": "TrustState", "payload": {               # durum adı sözleşmede yok (v0.3)
+        "window": 1, "old": "Trusted", "new": "Probation", "reason": "x", "proof": None}}),
+    ("evidence", {"type": "DigestMismatch", "subject": None,       # eş kimliği yok (v0.3)
+                  "payload": {"local_digest": "a", "peer_digest": "b"}}),
     ("viewer", {"type": "RunEnd"}),                                # bilinmeyen üretici
 ])
 def test_validate_draft_rejects(producer, draft):
@@ -335,7 +342,8 @@ def test_real_writer_covers_command_and_lsc_events(tmp_path):
         json.dumps([{"commandId": "CMD-1", "t": 10_000, "recipients": ["UAV-1"]}]), encoding="utf-8")
 
     verified = VerificationResult(True, command_id="CMD-1", events=(
-        {"type": "CommandVerified", "subject": "CMD-1", "payload": {}},))
+        {"type": "CommandVerified", "subject": "CMD-1", "payload": {"command_id": "CMD-1",
+                                                                   "signers": ["OP-1", "OP-2"]}},))
     nothing = SimpleNamespace(state=None, events=())
 
     def evaluate_mission(context, commands, prior):

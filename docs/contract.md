@@ -1,8 +1,8 @@
-# Ortak sözleşme v0.2
+# Ortak sözleşme v0.3
 
-Bu sürüm, WP02 runner'ının (`033f1ee`) ve WP01 güvenlik paketinin (`4b0755e`) zaten kullandığı arayüzü yazılı hâle getirir. Diğer paketlere getirdiği yeni kurallar `SetupError`, `engine.evidence.reset()` ve imzalama bölümündeki girdi alanlarıdır (`signedBy`, `signers`). Kod karşılığı [`engine/types.py`](../engine/types.py), [`engine/contracts.py`](../engine/contracts.py) ve [`schemas/`](../schemas/), testi [`tests/integration/test_shared_contract.py`](../tests/integration/test_shared_contract.py).
+v0.2, WP02 runner'ının ve WP01 güvenlik paketinin kullandığı arayüzü yazılı hâle getirmişti. v0.3, v0.2'nin açık kararlarını kapatır ve bütün olay yüklerini dondurur ([Kararlar](#kararlar-v03)). Kod karşılığı [`engine/types.py`](../engine/types.py), [`engine/contracts.py`](../engine/contracts.py) ve [`schemas/`](../schemas/), testi [`tests/integration/test_shared_contract.py`](../tests/integration/test_shared_contract.py).
 
-Değişiklik kuralı: üretici ve tüketici aynı PR'da birlikte günceller. Replay şemasındaki değişiklik Çağlar ve Berkan'ın onayını ister. Yazma sahibi Özgür'dür.
+Değişiklik kuralı: üretici, tüketici, şema ve testler aynı değişiklikte birlikte güncellenir. Demo artık tek sahiplidir (Çağlar); sözleşme ve şema değişikliği onun onayını ister. Aşağıdaki tablolardaki kişi adları paketin ilk yazarını gösterir.
 
 ## Pencere akışı
 
@@ -26,7 +26,7 @@ Her paket işlevlerini paket düzeyinde sunar (ör. `from engine.crypto import v
 | | `verify_command(card, key_context)` | `VerificationResult`: `valid`, `events` (runner); `command_id`, `signers` (WP03 için). `events` tam olarak bir `CommandVerified` veya `CommandRejected` içerir |
 | `engine.evidence` (Özgür) | `ingest(observer, pairs)` | `EvidenceDelta`: `affected_windows`, `events` (runner) |
 | | `snapshot(observer, window)` | `EvidenceSnapshot`: `digest`, `records` (runner); `observer`, `window`, `records` (WP01) |
-| | `reconcile(observer, peer_digest, pairs)` | `EvidenceDelta`: `affected_windows`, `events` (runner) |
+| | `reconcile(observer, peer, peer_digest, pairs)` | `EvidenceDelta`: `affected_windows`, `events` (runner). `DigestMismatch` ve `PullDone` olaylarının `subject` alanı `peer`'dir (v0.3) |
 | `engine.security` (Berra) | `assess_observation(snapshot, prior_state, policy)` | `state`, `events` (runner) |
 | | `assess_security(snapshot, observation, prior_state, policy)` | `state`, `events` (runner) |
 | | `reassess(snapshot, affected_windows, prior_history, policy)` | `observation_state`, `security_state`, `events` (runner) |
@@ -36,11 +36,12 @@ Her paket işlevlerini paket düzeyinde sunar (ör. `from engine.crypto import v
 
 - `pairs`, `(kayıt gövdesi, VerificationResult)` çiftleridir. `snapshot().records` aynı çiftleri, gövde içeriği değişmeden döndürür.
 - `affected_windows`, eklenen kayıtların kendi zamanından (`t`) hesaplanan pencerelerdir, varış zamanından değil; aynı kaydın ikinci kopyası pencere üretmez.
+- Kayıt dağıtımı (v0.3): kayıt önce `recipients` alanındaki hedeflere push edilir; yolu olmayan hedef için gönderende bekler. Bir bağlantı yeniden kurulduğunda iki eş, depolarındaki **bütün** kayıtları birbirine sunar (`reconcile`); kanıt kümesi birleşmeyle büyür. Hiç kopmayan eşler uzlaştırma yapmaz.
 - `commands`, `(DeliveredCommand, VerificationResult)` çiftleridir; görev modülüne yalnız geçerli komutlar gelir. `context` runner'daki `MissionContext`'tir.
 - LSC isteği: `{request_id, platform_id, waypoint: {x_cm, y_cm, z_cm}, speed_cmps}`; sayılar tamsayı. `platform_id` gözlemcinin kendisidir. Reddedilen isteği runner yinelemez; görev modülü sonraki pencerede yeniden ister.
 - İlk pencerede `prior_state` ve `prior_task_state` `None`'dır; `prior_history` boş bir demettir.
 - Karar özetine `run_id`, dosya yolları ve imza baytları girmez. `out_dir` run'ın geçici klasörüdür; yolu manifest'e yazılmaz.
-- Bir paket gerçek run'a hazır değilse (ör. anahtar klasörü yok) `engine.contracts.SetupError` fırlatır. Runner bunu `load_key_context` sırasında eksik modül gibi ele alır: `--allow-incomplete` ile paketi atlayıp eksiklere yazar, aksi halde run'ı başlatmaz. Run sırasında çıkan `SetupError` (ör. girdisi değişmiş kayıt) run'ı durdurur; CLI bunu da `HATA:` satırıyla göstermelidir.
+- Bir paket gerçek run'a hazır değilse (ör. anahtar klasörü yok) `engine.contracts.SetupError` fırlatır. Runner bunu `load_key_context` sırasında eksik modül gibi ele alır: `--allow-incomplete` ile paketi atlayıp eksiklere yazar, aksi halde run'ı başlatmaz. Run sırasında çıkan `SetupError` (ör. girdisi değişmiş kayıt), girdi okuma hatası (`OSError`) ve yüklenemeyen bağımlılık (ör. derlenmemiş liboqs, `ImportError`) run'ı durdurur; CLI bunları `HATA:` satırı ve çıkış kodu 2 ile gösterir.
 - Kanıt deposu süreç içinde tutulur. Runner her run'ın başında `engine.evidence.reset()` çağırır; çağrılmasaydı depo, bir gözlemcinin görünüm penceresi geriye gittiği anda `EvidenceStoreError` verirdi.
 
 ## Olaylar
@@ -54,19 +55,38 @@ Modüller `{type, observer?, subject?, payload?}` taslağı döndürür; `seq` v
 | security (Berra) | `LlrUpdate`, `ClaimClass`, `ChannelState`, `TrustState`, `HistoryCorrection` |
 | mission (Cemre) | `CommandApplied`, `TaskStatus` |
 
-Replay satırı `{seq, t, type, observer, subject, payload}` biçimindedir ([şema](../schemas/replay_event.schema.json)). v0.1'de yalnız sim olaylarının payload alanları dondurulmuştur; diğerlerini sahipleri dondurur.
+Replay satırı `{seq, t, type, observer, subject, payload}` biçimindedir ([şema](../schemas/replay_event.schema.json)). v0.3'te her türün asgari payload alanları dondurulmuştur (`REQUIRED_PAYLOAD`); fazla alan serbesttir. Alanlar 19 platformluk gerçek koşudaki yüklerden alınmıştır:
+
+| Tür | Dondurulmuş payload alanları |
+| --- | --- |
+| `RecordAccepted` | `record_id`, `obs_id`, `window`, `via` (`push` veya `pull`); `subject` kaydın kaynağı |
+| `RecordRejected` | `record_id`, `obs_id`, `reason` (ör. `bad-signature`) |
+| `DigestMismatch` | `local_digest`, `peer_digest`; `subject` eş |
+| `PullDone` | `offered`, `added`, `affected_windows`; `subject` eş |
+| `CommandVerified` | `command_id`, `signers` |
+| `CommandRejected` | `command_id`, `reason`, `signers` |
+| `LlrUpdate` | `window`, `old`, `new`, `llr`, `class`, `thresholds`, `positive`, `negative`, `n_positive`, `n_negative`, `m_positive`, `m_negative`, `contributions` |
+| `ClaimClass` | `window`, `old`, `new`, `llr`, `thresholds`, `reason` |
+| `ChannelState` | `window`, `channel`, `old`, `new`, `reason`, `evidence` |
+| `TrustState` | `window`, `old`, `new`, `reason`, `proof` |
+| `HistoryCorrection` | `window`, `affected_window`, `kind` (`claim`, `channel` veya `trust`), `old`, `new`, `reason`; güven düzeltmesinde `proof` |
+| `CommandApplied` | `command_id`, `recipient`, `window`, `stage`, `action`, `delivered_ms` |
+| `TaskStatus` | `task_id`, `recipient`, `window`, `previous`, `status`, `reason`, `command_id`; isteğe bağlı `lsc_reasons` |
+| `RunEnd` | `run_id`, `scenario_id`, `status`, `missing`, `windows`, `undelivered_commands`, `undelivered_records` |
+
+Durum adları sabittir (`PAYLOAD_VALUES`): güven `Trusted`, `Watch`, `Restricted`, `Quarantined`; kanal `Normal`, `Flagged`, `Limited`; iddia sınıfı `Reported`, `Corroborated`, `Confirmed`, `Refuted`, `Contested`, `Retracted`, `Unknown`. Sim türlerinin alanları v0.1'deki gibidir.
 
 ## Girdiler
 
 | Dosya | Sahip | Şema |
 | --- | --- | --- |
-| `data/scenario.json` | Çağlar | WP02 yükleyicisi; `time.window_ms` 5000 olmalı |
-| `data/observations.json` | Cemre | [kayıt şeması](../schemas/record.schema.json) |
-| `data/adversary.json` | Berra | [kayıt şeması](../schemas/record.schema.json) |
-| `data/operator_cards.json` | Cemre | [komut kartı şeması](../schemas/operator_card.schema.json) |
-| `data/policy.json` | Berra | nesne; içeriği WP01 doğrular. `windowMs` 5000 olmalı |
+| `data/scenario.json` | WP02 | WP02 yükleyicisi; `time.window_ms` 5000 olmalı |
+| `data/observations.json` | WP03 (`tools/gen_observations.py` üretir) | [kayıt şeması](../schemas/record.schema.json) |
+| `data/adversary.json` | WP01 | [kayıt şeması](../schemas/record.schema.json) |
+| `data/operator_cards.json` | WP03 | [komut kartı şeması](../schemas/operator_card.schema.json) |
+| `data/policy.json` | WP01 | nesne; içeriği WP01 doğrular. `windowMs` 5000 olmalı |
 
-Girdi dosyaları kaynak olayları taşır, beklenen sonuçları taşımaz. Fazladan alanlar sahibinin modülüne olduğu gibi geçer. Kayıttaki `profile` ve `modality`, `policy.json` içindeki o gözlemcinin profiliyle aynı olmalı ya da hiç yazılmamalıdır; WP01 uyuşmayan kaydı reddeder ve run durur.
+Girdi dosyaları kaynak olayları taşır, beklenen sonuçları taşımaz. Fazladan alanlar sahibinin modülüne olduğu gibi geçer. Kayıttaki `profile` ve `modality`, `policy.json` içindeki o gözlemcinin profiliyle aynı olmalı ya da hiç yazılmamalıdır; WP01 uyuşmayan kaydı reddeder ve run durur. `observations.json` bu alanları yazmaz. JSON, JSONL, JS, HTML ve CSS dosyaları her işletim sisteminde LF ile açılır (`.gitattributes`); manifest'teki girdi SHA-256 değerleri Windows ve Linux'ta aynıdır.
 
 ## İmzalama (v0.2)
 
@@ -77,13 +97,21 @@ Girdi dosyaları kaynak olayları taşır, beklenen sonuçları taşımaz. Fazla
 - Her komutu iki farklı operatör imzalamalıdır (plan T08). `signers` zorunludur ve yalnız operatörlerden oluşur. Tek imzalı kart (`insufficient-signers`), aynı operatörün iki kez yazıldığı kart (`duplicate-signer`), imzadan sonra içeriği değişmiş kart (`bad-signature`) ve platform ya da listede olmayan imzacı (`unknown-signer`) reddedilir. Komut imzaları `commandId` ile bulunur. Görev modülüne yalnız bu denetimden geçmiş kartlar gelir.
 - Girdi dosyası değişince `python tools/make_keys.py` yeniden çalıştırılır. İmzası bulunamayan kayıt ya da imza tablosunda olmayan `commandId` run'ı `KeyContextError` (`SetupError`) ile durdurur; imzalandıktan sonra değişen kart ise reddedilir.
 
-## Açık kararlar
+## Kararlar (v0.3)
 
-1. **Evidence, security ve mission olay yükleri:** sahipleri dondurur.
-2. **`commonCause` kaynağı ve durum adları** (`Normal` / `OK`, `Probation`): Berra ve Cemre.
-3. **`recipients` kalıcı erişim kapsamı mı?** WP02 varsayımı: evet.
-4. **`DigestMismatch` olayında eş kimliği:** `reconcile` şu an eşin kimliğini almıyor.
+v0.2'nin açık kararları ve WP03 teslim notundaki varsayımlar, demo sahibinin onayıyla (21.12.2026) şöyle kapatıldı:
 
-Runner bu kuralları uygular: `load_modules`, `load_key_context` sırasındaki `SetupError`'ı eksik modül sayar; CLI, run sırasında çıkan `SetupError`'ı ve girdi okuma hatalarını (`OSError`) `HATA:` satırı ve çıkış kodu 2 ile gösterir (`tests/integration/test_shared_contract.py`, `tests/sim/test_sim_runner.py`).
+1. **Durum adları.** Kanalın ilk durumu `Normal` kalır; RSD'deki `OK`'nin karşılığıdır. Demoda `Probation` yoktur. Platform güveni `Trusted`, `Watch`, `Restricted`, `Quarantined`; demoda yalnız `Trusted` → `Quarantined` (F3) üretilir. Sözleşme dışı bir durum adı `ContractError` verir.
+2. **`commonCause` kaynağı.** Ortak kökleri `policy.json` içindeki `commonCauses` belirler (B-45). Kayıttaki `commonCause` yazılmayabilir ya da `null` olabilir; yazılırsa politikadaki etiketle aynı olmalıdır, WP01 uyuşmayanı reddeder. `FEED-7`, RSD-OBS-03d'nin dışında kalan bir demo uzantısıdır.
+3. **`recipients`.** İlk dağıtımın (push) hedefidir, kalıcı erişim kapsamı değildir. Birleşmede eşler bütün kayıtlarını paylaşır (RSD-EVD). Sonuç: C grubu F3 çiftini 17:00 birleşmesinde pull ile alır ve UAV-11'i 90. pencereden (07:30) geriye dönük olarak `Quarantined` yazar (`HistoryCorrection`, `kind: trust`, 17:05).
+4. **Komut süreleri (WP03 varsayımlarından).** Süre kartın `t` anında başlar; Freeze anı süre sonuna eşitse komut uygulanmaz. RESUME'un süresi kabul penceresidir; geçerli RESUME hedef HOLD'u kaldırır. Planda süresi verilmeyen tek imzalı DP2, DP1 gibi 600 s alır. Ayrıntı verilmeyen profiller, arka plan gözlemleri ve 400 cm/s dönüş hızı sentetik demo seçimleridir.
+5. **Ulaşmayan kayıtlar.** `RunEnd.payload.undelivered_records`, koşu sonuna kadar push ya da pull ile hedefinin bir Freeze'ine girmeyen her `(kayıt, hedef)` çiftini `{obs_id, sender, t, recipient}` olarak sıralı listeler. İmzası düşen kayıt ulaşmış sayılır. Liste boş değilse CLI uyarı verir.
+6. **F3 kimlikleri.** İddia `C3`, kayıt `OBS-UAV-11-090`; iki kayıt da aynı `obsId` ile saklanır (`tests/evidence/test_evidence_store.py`).
+7. **Uzlaştırmada eş kimliği.** `reconcile(observer, peer, peer_digest, pairs)`; `DigestMismatch` ve `PullDone` olaylarının `subject` alanı eştir ve boş olamaz.
+8. **C2 gözlemcileri.** 13:00'teki ilk C2 gözlemi EO (UAV-1), IR (UAV-7) ve radardan (USV-3) gelir; üç bağımsız kök ve üç modalite (plan s. 5).
+9. **Olay yükleri.** Bütün türlerin yükü [Olaylar](#olaylar) bölümündeki gibi dondurulmuştur.
+10. **Satır sonları.** Veri, şema, replay ve panel dosyaları LF ile açılır.
+
+Runner bu kuralları uygular: `load_modules`, `load_key_context` sırasındaki `SetupError`'ı eksik modül sayar; CLI, run sırasındaki `SetupError`'ı, girdi okuma hatalarını ve yüklenemeyen bağımlılığı `HATA:` satırı ve çıkış kodu 2 ile gösterir (`tests/integration/test_shared_contract.py`, `tests/sim/test_sim_runner.py`).
 
 [Repo ana sayfası](../README.md) · [Geliştirme yapısı](development.md)
