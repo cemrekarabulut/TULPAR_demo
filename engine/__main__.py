@@ -31,6 +31,9 @@ def main(argv: list[str] | None = None) -> int:
     except (InputError, MissingModuleError, OutputConflictError, SetupError) as exc:
         print(f"HATA: {exc}", file=sys.stderr)
         return 2
+    except ImportError as exc:  # ör. liboqs kurulmamış veya derlenmemiş
+        print(f"HATA: bağımlılık yüklenemedi: {exc}", file=sys.stderr)
+        return 2
     print(f"{result.status}: {result.event_count} olay -> {result.replay_path} (run_id={result.run_id})")
     if result.status != COMPLETE:
         print("Bu çıktı final sunumda kullanılamaz. Eksikler:", file=sys.stderr)

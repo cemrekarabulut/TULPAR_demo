@@ -555,3 +555,13 @@ def test_unreadable_input_is_reported_as_an_input_error(tmp_path, capsys):
     for folder in (data, note / "yok"):
         assert main(["run", "--data", str(folder), "--out", str(tmp_path / "out")]) == 2
         assert capsys.readouterr().err.startswith("HATA:")
+
+
+def test_an_unloadable_dependency_is_shown_as_an_error_line(tmp_path, monkeypatch, capsys):
+    def no_liboqs(keys, allow_missing):
+        raise ImportError("liboqs yüklenemedi (No oqs shared libraries found); bkz. README", name="oqs")
+    monkeypatch.setattr("engine.__main__.load_modules", no_liboqs)
+    data, out = write_inputs(tmp_path), tmp_path / "out"
+    assert main(["run", "--data", str(data), "--out", str(out)]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("HATA: bağımlılık yüklenemedi: liboqs") and "Traceback" not in err

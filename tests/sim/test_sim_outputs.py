@@ -224,7 +224,7 @@ def test_a_crashed_run_does_not_block_the_next_one(tmp_path):
     go(tmp_path, Doubles())
 
 
-def test_a_broken_dependency_also_removes_old_outputs(tmp_path, monkeypatch):
+def test_a_broken_dependency_also_removes_old_outputs(tmp_path, monkeypatch, capsys):
     data, out = tmp_path / "data", tmp_path / "out"
     data.mkdir()
     write_inputs(data)
@@ -233,6 +233,7 @@ def test_a_broken_dependency_also_removes_old_outputs(tmp_path, monkeypatch):
     def broken(name):
         raise ModuleNotFoundError("No module named 'oqs'", name="oqs")
     monkeypatch.setattr("engine.sim.ports.importlib.import_module", broken)
-    with pytest.raises(ModuleNotFoundError, match="oqs"):
-        main(["run", "--data", str(data), "--out", str(out)])
+    # Eksik paket sayılmaz (--allow-incomplete de geçmez); CLI HATA satırıyla durur.
+    assert main(["run", "--data", str(data), "--out", str(out), "--allow-incomplete"]) == 2
+    assert "HATA: bağımlılık yüklenemedi: No module named 'oqs'" in capsys.readouterr().err
     assert files(out) == {}
