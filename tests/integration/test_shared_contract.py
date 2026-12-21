@@ -1,4 +1,4 @@
-"""Ortak sözleşme v0.1 testleri (X01 kapsamı).
+"""Ortak sözleşme testleri (X01 kapsamı).
 
 Paket bağımsız testler her dalda çalışır. Diğer paketlerle uyum testleri, ilgili
 paket dalda yoksa atlanır; birleşik dalda gerçek kodla çalışır.
@@ -35,6 +35,7 @@ from engine.contracts import (
 )
 from engine.types import (
     CONTRACT_VERSION,
+    OPERATORS,
     WINDOW_MS,
     AuditResult,
     EvidenceDelta,
@@ -51,9 +52,12 @@ DATA = ROOT / "data"
 def _optional(name):
     try:
         module = importlib.import_module(name)
-    except ModuleNotFoundError as exc:
-        if exc.name is not None and (exc.name == name or name.startswith(exc.name + ".")):
+    except ImportError as exc:
+        if (isinstance(exc, ModuleNotFoundError) and exc.name is not None
+                and (exc.name == name or name.startswith(exc.name + "."))):
             pytest.skip(f"{name} bu dalda yok")
+        if exc.name == "oqs":  # liboqs-python ya da C kütüphanesi yok
+            pytest.skip(f"liboqs kullanılamıyor ({exc}); bkz. README")
         raise
     if getattr(module, "__file__", None) is None:  # yalnız __pycache__ kalmış boş klasör
         pytest.skip(f"{name} bu dalda yok (boş klasör)")
@@ -74,7 +78,7 @@ def _sample(**payload):
 
 
 def test_contract_version_and_window():
-    assert CONTRACT_VERSION == "0.1"
+    assert CONTRACT_VERSION == "0.2"
     assert WINDOW_MS == 5000
     assert (window_of(0), window_of(4999), window_of(5000), window_of(5001)) == (0, 0, 1, 1)
     for bad in (-1, 1.5, True, "5000"):
@@ -137,7 +141,8 @@ def test_input_schemas_freeze_only_transport_and_consumer_fields():
     record = _schema("record.schema.json")["$defs"]["record"]
     card = _schema("operator_card.schema.json")["$defs"]["card"]
     assert record["required"] == ["obsId", "t", "observer", "claim", "value"]
-    assert card["required"] == ["commandId", "t", "recipients"]
+    assert card["required"] == ["commandId", "t", "recipients", "signers"]
+    assert card["properties"]["signers"]["items"]["enum"] == list(OPERATORS)
     assert record["additionalProperties"] is True and card["additionalProperties"] is True
 
 
@@ -227,6 +232,11 @@ def test_packages_expose_contract_functions(package):
     assert missing_functions(module, package) == ()
 
 
+def test_mission_operators_match_contract():
+    commands = _optional("engine.mission.commands")
+    assert set(commands.OPERATORS) == set(OPERATORS)
+
+
 def test_security_results_carry_runner_fields():
     security = _optional("engine.security")
     expected = {"ObservationResult": {"state", "events"}, "SecurityResult": {"state", "events"},
@@ -250,7 +260,7 @@ def test_input_window_matches_contract(name, keys):
 @pytest.mark.parametrize("name, required", [
     ("observations.json", {"obsId": str, "t": int, "observer": str, "claim": str, "value": str}),
     ("adversary.json", {"obsId": str, "t": int, "observer": str, "claim": str, "value": str}),
-    ("operator_cards.json", {"commandId": str, "t": int, "recipients": list}),
+    ("operator_cards.json", {"commandId": str, "t": int, "recipients": list, "signers": list}),
 ])
 def test_input_files_carry_frozen_fields(name, required):
     path = DATA / name
@@ -263,6 +273,30 @@ def test_input_files_carry_frozen_fields(name, required):
             value = item.get(key)
             assert isinstance(value, kind) and not isinstance(value, bool), f"{name}[{n}].{key}"
         assert "recipients" not in item or (isinstance(item["recipients"], list) and item["recipients"])
+
+
+def test_record_sensor_fields_match_policy():
+    """WP01 kaydın profile ve modality alanlarını politikadaki gözlemci profiliyle karşılaştırır;
+    uyuşmayan kayıt gerçek run'ı durdurur. Alanlar yazılmazsa politikadaki değerler kullanılır."""
+    policy = DATA / "policy.json"
+    if not policy.is_file():
+        pytest.skip("data/policy.json bu dalda yok")
+    profiles = json.loads(policy.read_text(encoding="utf-8"))["profiles"]
+    mismatches = []
+    for name in ("observations.json", "adversary.json"):
+        path = DATA / name
+        if not path.is_file():
+            continue
+        for item in json.loads(path.read_text(encoding="utf-8")):
+            where = f"{name} {item.get('obsId')} ({item.get('observer')})"
+            if item.get("observer") not in profiles:
+                mismatches.append(f"{where}: gözlemci politikada yok")
+                continue
+            profile, _, modality = profiles[item["observer"]]
+            for key, expected in (("profile", profile), ("modality", modality)):
+                if key in item and item[key] != expected:
+                    mismatches.append(f"{where}: {key} {item[key]!r}, politikada {expected!r}")
+    assert not mismatches, f"{len(mismatches)} uyumsuzluk:\n" + "\n".join(mismatches[:12])
 
 
 def test_real_writer_output_satisfies_replay_contract(tmp_path):

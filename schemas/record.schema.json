@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "schemas/record.schema.json",
-  "title": "TULPAR demo source record file (data/observations.json, data/adversary.json), contract v0.1",
-  "description": "A list of source records. Inputs carry source events only, never expected results. The runner reads the transport fields (obsId, t, observer or sender, recipients); engine.security reads the content fields. Extra fields pass through unchanged to their consumers. Signature fields are an open decision (docs/contract.md).",
+  "title": "TULPAR demo source record file (data/observations.json, data/adversary.json), contract v0.2",
+  "description": "A list of source records. Inputs carry source events only, never expected results. The runner reads the transport fields (obsId, t, observer or sender, recipients); engine.security reads the content fields. Extra fields pass through unchanged to their consumers. Records carry no signature: tools/make_keys.py signs every record before the run and engine.crypto verifies it during the run (docs/contract.md).",
   "type": "array",
   "items": {
     "$ref": "#/$defs/record"
@@ -55,10 +55,12 @@
           "description": "Outcome key from data/policy.json weights, e.g. \"D\" or \"N\"."
         },
         "profile": {
-          "$ref": "#/$defs/id"
+          "$ref": "#/$defs/id",
+          "description": "Must equal the observer's profile name in data/policy.json profiles; omit it to use the policy's value. WP01 rejects a mismatch and the run stops."
         },
         "modality": {
-          "$ref": "#/$defs/id"
+          "$ref": "#/$defs/id",
+          "description": "Must equal the observer's modality in data/policy.json profiles (case-sensitive); omit it to use the policy's value. WP01 rejects a mismatch."
         },
         "channelId": {
           "$ref": "#/$defs/id",
@@ -70,6 +72,10 @@
             "null"
           ],
           "description": "Open decision: profile-derived or observation-carried common cause."
+        },
+        "signedBy": {
+          "$ref": "#/$defs/id",
+          "description": "Adversary input only: tools/make_keys.py signs the record with this identity's key while it still claims observer, so the signature is forged and fails real verification. Verification never reads this field."
         }
       },
       "additionalProperties": true
