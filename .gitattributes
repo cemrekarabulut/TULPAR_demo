@@ -5,3 +5,10 @@
 *.yaml text eol=lf
 *.sh text eol=lf
 CMakeLists.txt text eol=lf
+# Girdi, şema, replay ve panel dosyaları her işletim sisteminde LF ile açılır; manifest'teki
+# girdi SHA-256 değerleri Windows ve Linux'ta aynı çıkar (sözleşme v0.3 karar 10).
+*.json text eol=lf
+*.jsonl text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.css text eol=lf
