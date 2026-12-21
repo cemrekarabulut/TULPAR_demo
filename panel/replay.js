@@ -8,6 +8,7 @@
   "use strict";
 
   var REPLAY_FIELDS = ["seq", "t", "type", "observer", "subject", "payload"];
+  var WINDOW_MS = 5000;  // engine.types.WINDOW_MS ile aynı (tests/visual denetler)
   var MAX_REPORTED_ERRORS = 20;
   var CAP_NOTE = "ilk " + MAX_REPORTED_ERRORS + " sorundan sonra denetim durduruldu";
   var NOT_UTF8 = "dosya UTF-8 metin değil";
@@ -73,6 +74,7 @@
       sourceName: name,
       testOnly: TEST_ONLY_MARKERS.some(function (m) { return name.toUpperCase().indexOf(m) >= 0; }),
       events: [],
+      runEnd: null,
       problems: []
     };
     if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);  // baştaki tek BOM (Python utf-8-sig)
@@ -116,8 +118,23 @@
       result.ok = true;
       result.events = events.map(function (e) { return Object.freeze(e); });
       Object.freeze(result.events);
+      // RunEnd yükü sözleşmede dondurulmuştur (run_id, scenario_id, status...); yalnız okunur.
+      var last = events[events.length - 1];
+      result.runEnd = last.type === "RunEnd" ? last.payload : null;
+      var status = result.runEnd && typeof result.runEnd.status === "string" ? result.runEnd.status.toUpperCase() : "";
+      if (status.indexOf("INCOMPLETE") >= 0 || status.indexOf("TEST ONLY") >= 0) result.testOnly = true;
     }
     return result;
+  }
+
+  /** Zaman indeksi: t <= tMs olan olay sayısı (olaylar t'ye göre sıralı; ikili arama). */
+  function indexAt(events, tMs) {
+    var lo = 0, hi = events.length;
+    while (lo < hi) {
+      var mid = (lo + hi) >> 1;
+      if (events[mid].t <= tMs) lo = mid + 1; else hi = mid;
+    }
+    return lo;
   }
 
   /**
@@ -138,7 +155,9 @@
 
   global.TulparReplay = Object.freeze({
     REPLAY_FIELDS: Object.freeze(REPLAY_FIELDS.slice()),
+    WINDOW_MS: WINDOW_MS,
     parse: parse,
-    parseBytes: parseBytes
+    parseBytes: parseBytes,
+    indexAt: indexAt
   });
 })(window);

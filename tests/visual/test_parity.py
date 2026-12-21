@@ -30,8 +30,10 @@ def case_bytes(case: dict) -> bytes:
     return bytes.fromhex(case["hex"]) if "hex" in case else case["text"].encode("utf-8")
 
 
-def check(case: dict, ok: bool, count: int, problems: tuple[str, ...]) -> None:
+def check(case: dict, ok: bool, count: int, problems: tuple[str, ...], test_only: bool) -> None:
     """parity.html içindeki check() ile aynı karşılaştırma."""
+    if "test_only" in case:
+        assert test_only == case["test_only"]
     if "count" in case:
         assert ok and count == case["count"], problems
         return
@@ -54,17 +56,19 @@ def test_cases_are_neutral_test_only_data():
     assert "TEST ONLY" in CASES_JS.read_text(encoding="utf-8").splitlines()[0]
     assert len({c["name"] for c in CASES}) == len(CASES) >= 20
     for case in CASES:
+        if "test_only" not in case:
+            assert "TEST_ONLY" in case.get("file_name", "case.TEST_ONLY.jsonl")
         text = case_bytes(case).decode("utf-8", errors="replace")
         assert "UAV-" not in text and "USV-" not in text
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_python_reader_matches_parity_case(tmp_path, case):
-    path = tmp_path / "case.TEST_ONLY.jsonl"
+    path = tmp_path / case.get("file_name", "case.TEST_ONLY.jsonl")
     path.write_bytes(case_bytes(case))
     try:
         view = load_replay(path)
     except ReplayError as exc:
-        check(case, False, 0, exc.problems)
+        check(case, False, 0, exc.problems, False)
     else:
-        check(case, True, len(view.events), ())
+        check(case, True, len(view.events), (), view.test_only)

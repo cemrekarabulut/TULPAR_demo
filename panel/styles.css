@@ -1,28 +1,53 @@
-/* WP05 genel replay görüntüleyicisi. Yerel sistem yazı tipleri; harici kaynak yok. */
+/* WP05 replay paneli. Koyu tema ve monospace yazı (demo planı s. 7). Yerel sistem yazı tipleri;
+   harici kaynak, dış dosya referansı veya grafik kütüphanesi yok. */
 :root {
-  --bg: #f7f7f5;
-  --fg: #1d1d1b;
-  --muted: #5f5f5a;
-  --line: #d8d8d2;
-  --error-bg: #fdecea;
-  --error-fg: #8a1c12;
-  --badge-bg: #7a4b00;
-  --badge-fg: #ffffff;
+  color-scheme: dark;
+  --bg: #12151a;
+  --panel: #1a1f26;
+  --panel-2: #222832;
+  --fg: #e3e6ea;
+  --muted: #98a0ab;
+  --line: #2f3742;
+  --accent: #6aa9ff;
+  --ok: #3fb76a;          /* açık bağlantı, teslim */
+  --bad: #e0574a;         /* kapalı bağlantı, ulaşmadı */
+  --off: #7c838d;         /* SATCOM kesintisi (gri) */
+  --error-bg: #3a1d1b;
+  --error-fg: #ffb4ab;
+  --badge-bg: #b5761a;
+  --badge-fg: #16120a;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0 auto;
-  max-width: 1200px;
+  max-width: 1280px;
   padding: 16px 24px 32px;
   background: var(--bg);
   color: var(--fg);
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 13px/1.45 var(--mono);
 }
 
-h1 { margin: 0 0 4px; font-size: 20px; }
+h1 { margin: 0 0 4px; font-size: 18px; }
+h2 { margin: 0 0 8px; font-size: 14px; }
 .note { margin: 0 0 16px; color: var(--muted); }
+.muted { color: var(--muted); font-size: 12px; }
+code { color: var(--accent); }
+
+button, select, input {
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 3px 8px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+button:hover:not(:disabled), select:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled, select:disabled, input:disabled { opacity: 0.45; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .controls {
   display: flex;
@@ -33,7 +58,8 @@ h1 { margin: 0 0 4px; font-size: 20px; }
 }
 .controls label { display: flex; flex-direction: column; gap: 4px; }
 .controls label span { font-size: 12px; color: var(--muted); }
-.controls select, .controls input[type="search"] { min-width: 220px; padding: 4px 6px; }
+.controls select, .controls input[type="search"] { min-width: 200px; }
+.controls label.check { flex-direction: row; align-items: center; gap: 6px; }
 
 .status { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
 .badge {
@@ -57,19 +83,117 @@ h1 { margin: 0 0 4px; font-size: 20px; }
 
 [hidden] { display: none !important; }
 
-.events { width: 100%; border-collapse: collapse; background: #fff; }
+/* Üst şerit ve zaman kaydırıcısı */
+.run-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+.run-bar b { color: var(--muted); font-weight: 600; }
+.timeline { margin-bottom: 12px; }
+.timeline-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+#cursor { flex: 1 1 320px; min-width: 200px; padding: 0; accent-color: var(--accent); }
+.cursor-label { font-variant-numeric: tabular-nums; }
+.bookmarks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bookmarks li { display: inline-flex; gap: 2px; }
+.bookmarks button.plan { border-color: var(--accent); }
+
+/* Kartlar */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.card {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+.topology svg { width: 100%; height: auto; background: #0f1216; border: 1px solid var(--line); }
+.topology line { transition: stroke 0.2s ease; }
+.topology .link { stroke-width: 1.3; }
+.topology .link.up { stroke: var(--ok); stroke-opacity: 0.55; }
+.topology .link.down { stroke: var(--bad); stroke-dasharray: 5 4; stroke-width: 1.6; }
+.topology .satcom { stroke-width: 1.2; }
+.topology .satcom.up { stroke: var(--accent); stroke-opacity: 0.7; }
+.topology .satcom.down { stroke: var(--off); stroke-dasharray: 2 4; }
+.topology .endpoint { fill: var(--panel-2); stroke: var(--accent); }
+.topology .endpoint-label { font: 10px var(--mono); fill: var(--fg); }
+.topology .node { stroke: #0f1216; stroke-width: 1; transition: stroke-width 0.15s ease; }
+.topology .node.selected { stroke: var(--fg); stroke-width: 3; }
+.topology .label { font: 9px var(--mono); fill: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.swatch { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 2px; vertical-align: middle; }
+
+/* Komut şeridi: kesinti bandı ve komut × alıcı tablosu */
+.band {
+  position: relative;
+  height: 14px;
+  margin: 2px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--panel-2);
+}
+.band-outage { position: absolute; top: 0; bottom: 0; background: var(--off); opacity: 0.8; min-width: 2px; }
+.band-command { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--accent); }
+.band-cursor { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--fg); transition: left 0.1s linear; }
+.command-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 12px; }
+.command-table th, .command-table td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.command-table th { color: var(--muted); font-weight: 600; }
+.command-strip { overflow-x: auto; }
+.command-table td.command-id { font-weight: 700; min-width: 9em; }
+.command-table tr.future td { opacity: 0.5; }
+.command-table tr.selected td:not(.command-id) { background: var(--panel-2); }
+.command-table td.cell { transition: background-color 0.2s ease, color 0.2s ease; }
+.cards > .card { min-width: 0; }
+.command-table td.delivered { color: var(--ok); }
+.command-table td.undelivered { color: var(--bad); font-weight: 700; }
+.command-table td.verified { color: var(--ok); }
+.command-table td.rejected { color: var(--bad); font-weight: 700; }
+.command-table tr.rejected td:not(.command-id) { background: rgba(229, 83, 75, 0.08); }
+.command-table td.pending, .command-table td.awaiting { color: var(--muted); }
+
+/* Olay günlüğü */
+.log { margin-top: 8px; }
+.events { width: 100%; border-collapse: collapse; background: var(--panel); }
 .events th, .events td {
   padding: 4px 8px;
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
 }
-.events th { position: sticky; top: 0; background: #eeeeea; font-weight: 600; }
+.events th { position: sticky; top: 0; background: var(--panel-2); font-weight: 600; }
 .events td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.events td.payload {
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 12px;
+.events td.payload { font-size: 12px; word-break: break-all; color: var(--muted); }
+.events tr.event { cursor: pointer; transition: background-color 0.1s ease; }
+.events tr.event:hover, .events tr.event.open { background: var(--panel-2); }
+.events tr.raw pre {
+  margin: 0;
+  padding: 8px;
+  max-height: 320px;
+  overflow: auto;
+  background: #0f1216;
+  border: 1px solid var(--line);
+  white-space: pre-wrap;
   word-break: break-all;
 }
 
 .pager { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+
+/* İmza rozeti (WP04 sonuç olayları) */
+.sig-badge { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 3px; font-size: 11px; white-space: nowrap; }
+.sig-badge.ok { color: var(--ok); border: 1px solid var(--ok); }
+.sig-badge.bad { color: var(--bad); border: 1px solid var(--bad); }
+
+/* Koşu A = Koşu B rozeti (manifest karşılaştırması) */
+.ab-badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-weight: 700; border: 1px solid var(--muted); color: var(--muted); }
+.ab-badge.equal { color: var(--ok); border-color: var(--ok); }
+.ab-badge.differ, .ab-badge.error { color: var(--bad); border-color: var(--bad); }

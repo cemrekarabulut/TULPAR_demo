@@ -15,7 +15,8 @@ import pytest
 from tools import package_panel as pkg
 
 PANEL = pkg.PANEL_DIR
-ASSETS = ("styles.css", "replay.js", "event_log.js")
+ASSETS = ("styles.css", *sorted(p.name for p in PANEL.glob("*.js")))
+SVG_NS = "http://www.w3.org/2000/svg"  # ad alanı kimliği; ağdan yüklenmez
 
 
 class _Tags(HTMLParser):
@@ -45,8 +46,8 @@ def test_package_is_one_file_without_external_references():
     html = pkg.build()
     for tag, attrs in tags(html):
         assert not {"src", "href", "action", "srcset"} & set(attrs), (tag, attrs)
-    assert not re.search(r"https?://|//[a-z0-9.-]+\.[a-z]{2,}/", html, re.IGNORECASE)
-    assert html.count("<style>") == 1 and html.count("<script>") == 2
+    assert not re.search(r"https?://|//[a-z0-9.-]+\.[a-z]{2,}/", html.replace(SVG_NS, ""), re.IGNORECASE)
+    assert html.count("<style>") == 1 and html.count("<script>") == len(ASSETS) - 1
 
 
 def test_package_embeds_panel_sources_unchanged():
