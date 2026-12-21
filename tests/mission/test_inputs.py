@@ -1,5 +1,6 @@
 """Reference inputs and deterministic generation for WP03."""
 
+import json
 import subprocess
 import sys
 from collections import Counter
@@ -46,7 +47,7 @@ def test_signer_count_is_not_used_as_a_cryptographic_verdict():
 
 
 @pytest.mark.parametrize("patch", [
-    {"obsId": ""}, {"t": 1.5}, {"observer": "USV-8"}, {"value": "BAD"}, {"modality": "BAD"},
+    {"obsId": ""}, {"t": 1.5}, {"observer": "USV-8"}, {"value": "BAD"}, {"modality": ""},
     {"profile": None}, {"commonCause": []}, {"class": "Refuted"}, {"recipients": ["D"]},
 ])
 def test_invalid_observation_input(patch):
@@ -54,6 +55,14 @@ def test_invalid_observation_input(patch):
     rows[0].update(patch)
     with pytest.raises(ValueError):
         validate_observations(rows)
+
+
+def test_sensor_fields_are_left_to_the_policy():
+    """profile and modality come from data/policy.json; the generator never writes them."""
+    rows = build_observations()
+    assert all("profile" not in row and "modality" not in row for row in rows)
+    rows[0].update(profile="EO-X", modality="EO")
+    validate_observations(rows)
 
 
 def test_duplicate_observation_id_and_duplicate_json_keys(tmp_path):
@@ -67,6 +76,9 @@ def test_duplicate_observation_id_and_duplicate_json_keys(tmp_path):
 
 
 def test_observation_actors_times_and_roots_match_the_synthetic_scenes():
+    profiles = json.loads((DATA / "policy.json").read_text(encoding="utf-8"))["profiles"]
+    root = {source: (profile, build) for source, (profile, build, _) in profiles.items()}
+    modality = {source: sensor for source, (_, _, sensor) in profiles.items()}
     rows = read_rows(DATA / "observations.json")
     validate_observations(rows)
     assert rows == build_observations()
@@ -81,12 +93,14 @@ def test_observation_actors_times_and_roots_match_the_synthetic_scenes():
     assert {(row["observer"], row["commonCause"]) for row in k1 if row["value"] == "D"} == {
         ("UAV-4", "FEED-7"), ("UAV-5", "FEED-7"),
     }
-    assert {(row["observer"], row["modality"]) for row in k1 if row["value"] == "N"} == {
-        ("USV-1", "RADAR"), ("USV-2", "RADAR"), ("UAV-1", "EO"), ("UAV-2", "EO"),
-    }
+    negative = {row["observer"] for row in k1 if row["value"] == "N"}
+    assert negative == {"USV-1", "USV-2", "UAV-1", "UAV-2"}
+    assert len({root[observer] for observer in negative}) == 4
+    assert {modality[observer] for observer in negative} == {"Radar", "EO"}
     assert all(row["commonCause"] is None for row in k1 if row["value"] == "N")
     c2 = [row for row in rows if row["claim"] == C2]
-    assert {row["modality"] for row in c2 if row["t"] == 780_000} == {"EO", "IR", "RADAR"}
+    first = {row["observer"] for row in c2 if row["t"] == 780_000}
+    assert first == {"UAV-1", "UAV-5", "USV-3"} and len({root[observer] for observer in first}) == 3
     assert [(row["observer"], row["t"]) for row in c2 if row["t"] > 780_000] == [("USV-6", 900_000)]
     assert all("recipients" not in row for row in c2)
     assert len([row for row in rows if row["claim"].startswith("BG-")]) == 38

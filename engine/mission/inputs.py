@@ -5,8 +5,10 @@ from pathlib import Path
 
 from .commands import CommandCard, GROUPS, PLATFORMS, identifiers, logical_time, parse_card, text_field
 
-OBSERVATION_FIELDS = {"obsId", "t", "observer", "claim", "value", "modality", "profile", "commonCause"}
-MODALITIES = {"EO", "IR", "RADAR"}
+OBSERVATION_FIELDS = {"obsId", "t", "observer", "claim", "value", "commonCause"}
+# The sensor fields are optional: engine.security reads the observer's profile and modality from
+# data/policy.json and rejects a record whose fields differ from it (docs/contract.md, Girdiler).
+OPTIONAL_FIELDS = {"recipients", "profile", "modality"}
 VALUES = {"D", "N", "U"}
 
 
@@ -44,7 +46,7 @@ def validate_cards(rows: object) -> tuple[CommandCard, ...]:
 def validate_observations(rows: object) -> None:
     seen = set()
     for row in _items(rows):
-        if not OBSERVATION_FIELDS <= row.keys() <= OBSERVATION_FIELDS | {"recipients"}:
+        if not OBSERVATION_FIELDS <= row.keys() <= OBSERVATION_FIELDS | OPTIONAL_FIELDS:
             raise ValueError("observation: unexpected or missing fields")
         obs_id = text_field(row["obsId"], "obsId")
         if obs_id in seen:
@@ -56,9 +58,9 @@ def validate_observations(rows: object) -> None:
         text_field(row["claim"], "claim")
         if text_field(row["value"], "value") not in VALUES:
             raise ValueError(f"{obs_id}: unknown observation value")
-        if text_field(row["modality"], "modality") not in MODALITIES:
-            raise ValueError(f"{obs_id}: unknown modality")
-        text_field(row["profile"], "profile")
+        for key in ("profile", "modality"):
+            if key in row:
+                text_field(row[key], key)
         if row["commonCause"] is not None:
             text_field(row["commonCause"], "commonCause")
         if "recipients" in row:
