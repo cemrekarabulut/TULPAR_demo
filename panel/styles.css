@@ -1,0 +1,75 @@
+/* WP05 genel replay görüntüleyicisi. Yerel sistem yazı tipleri; harici kaynak yok. */
+:root {
+  --bg: #f7f7f5;
+  --fg: #1d1d1b;
+  --muted: #5f5f5a;
+  --line: #d8d8d2;
+  --error-bg: #fdecea;
+  --error-fg: #8a1c12;
+  --badge-bg: #7a4b00;
+  --badge-fg: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0 auto;
+  max-width: 1200px;
+  padding: 16px 24px 32px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+h1 { margin: 0 0 4px; font-size: 20px; }
+.note { margin: 0 0 16px; color: var(--muted); }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+.controls label { display: flex; flex-direction: column; gap: 4px; }
+.controls label span { font-size: 12px; color: var(--muted); }
+.controls select, .controls input[type="search"] { min-width: 220px; padding: 4px 6px; }
+
+.status { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.badge {
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.problems {
+  margin: 8px 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--error-fg);
+  border-radius: 4px;
+  background: var(--error-bg);
+  color: var(--error-fg);
+}
+.problems ul { margin: 6px 0 0; padding-left: 20px; }
+
+[hidden] { display: none !important; }
+
+.events { width: 100%; border-collapse: collapse; background: #fff; }
+.events th, .events td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.events th { position: sticky; top: 0; background: #eeeeea; font-weight: 600; }
+.events td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.events td.payload {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.pager { display: flex; gap: 12px; align-items: center; margin-top: 10px; }

@@ -1,0 +1,2 @@
+{"seq":0,"t":0,"type":"SampleEvent","observer":null,"subject":null,"payload":{"label":"TEST ONLY"}}
+{"seq":1,"t":10,"type":"SampleEvent","observer":null,"subject":null,"payload":{"label":"TEST ONLY"}

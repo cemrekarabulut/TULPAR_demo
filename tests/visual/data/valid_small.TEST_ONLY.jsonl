@@ -1,0 +1,5 @@
+{"seq":0,"t":0,"type":"SampleEvent","observer":null,"subject":null,"payload":{"label":"TEST ONLY","n":1}}
+{"seq":1,"t":0,"type":"SampleEvent","observer":"TEST-A","subject":"TEST-B","payload":{"label":"TEST ONLY","n":2}}
+{"seq":2,"t":1500,"type":"SampleNote","observer":"TEST-B","subject":null,"payload":{"label":"TEST ONLY","text":"örnek <b>metin</b>"}}
+{"seq":3,"t":61250,"type":"SampleEvent","observer":"TEST-A","subject":"TEST-A","payload":{"label":"TEST ONLY","n":3}}
+{"seq":4,"t":61250,"type":"SampleEnd","observer":null,"subject":null,"payload":{"label":"TEST ONLY"}}
