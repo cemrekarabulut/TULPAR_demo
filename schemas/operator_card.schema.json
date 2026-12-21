@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "schemas/operator_card.schema.json",
-  "title": "TULPAR demo operator card file (data/operator_cards.json), contract v0.1",
-  "description": "A list of scripted operator commands (source scripted_demo); never presented as live human decisions. v0.1 freezes only the fields the runner reads. Command content (type, scope, validity) belongs to WP03; signer and signature fields are an open decision settled with WP03 (docs/contract.md).",
+  "title": "TULPAR demo operator card file (data/operator_cards.json), contract v0.2",
+  "description": "A list of scripted operator commands (source scripted_demo); never presented as live human decisions. The runner reads commandId, t and recipients; command content (type, scope, validity) belongs to WP03. tools/make_keys.py signs each card once per declared operator before the run (docs/contract.md).",
   "type": "array",
   "items": {
     "$ref": "#/$defs/card"
@@ -17,7 +17,8 @@
       "required": [
         "commandId",
         "t",
-        "recipients"
+        "recipients",
+        "signers"
       ],
       "properties": {
         "commandId": {
@@ -35,6 +36,17 @@
             "$ref": "#/$defs/id"
           },
           "description": "Platform ids, group names or \"ALL\"."
+        },
+        "signers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "OP-1",
+              "OP-2"
+            ]
+          },
+          "description": "Operators who sign the card (engine.types.OPERATORS). Two distinct operators must sign (T08): a single signature (insufficient-signers), the same operator twice (duplicate-signer) and content changed after signing (bad-signature) are rejected. A deliberately single-signed card is valid input and is rejected during the run."
         }
       },
       "additionalProperties": true

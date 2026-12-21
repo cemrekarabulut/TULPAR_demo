@@ -1,4 +1,4 @@
-"""Runner ile paketler arasındaki çağrı sözleşmesi, v0.1. Yazma sahibi: Özgür (WP04).
+"""Runner ile paketler arasındaki çağrı sözleşmesi, v0.2. Yazma sahibi: Özgür (WP04).
 
 Buradaki işlev imzaları ve sonuç alanları, `engine/sim/runner.py` (033f1ee) ile
 `engine/security` (4b0755e) arasında zaten kullanılan arayüzden alınmıştır; yeni
