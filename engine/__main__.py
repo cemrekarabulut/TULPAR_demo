@@ -5,6 +5,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from engine.contracts import SetupError
 from engine.sim.inputs import load_inputs
 from engine.sim.outputs import COMPLETE, OutputConflictError, clear_outputs
 from engine.sim.ports import MissingModuleError, load_modules
@@ -27,7 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         result = _run(args)
-    except (InputError, MissingModuleError, OutputConflictError) as exc:
+    except (InputError, MissingModuleError, OutputConflictError, SetupError) as exc:
         print(f"HATA: {exc}", file=sys.stderr)
         return 2
     print(f"{result.status}: {result.event_count} olay -> {result.replay_path} (run_id={result.run_id})")

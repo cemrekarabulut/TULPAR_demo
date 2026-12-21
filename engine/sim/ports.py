@@ -29,6 +29,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from engine.contracts import SetupError
+
 # Sıra bağımlılık sırasıdır: biri eksikse ardından gelenler de çalıştırılamaz.
 CHAIN = {
     "crypto": ("load_key_context", "verify_record", "verify_command"),
@@ -69,7 +71,16 @@ def load_modules(keys_dir: Path, allow_missing: bool = False) -> Modules:
             found[name] = module
     if missing and not allow_missing:
         raise MissingModuleError("eksik modül arayüzleri: " + "; ".join(missing))
-    context = found["crypto"].load_key_context(keys_dir) if "crypto" in found else None
+    context = None
+    if "crypto" in found:
+        try:
+            context = found["crypto"].load_key_context(keys_dir)
+        except SetupError as exc:  # sözleşme v0.2: hazır olmayan paket eksik modül sayılır
+            problem = f"engine.crypto: {exc}"
+            if not allow_missing:
+                raise MissingModuleError(f"paket gerçek run'a hazır değil: {problem}") from exc
+            del found["crypto"]
+            missing.append(problem)
     return Modules(**found, key_context=context, real=True, missing=tuple(missing))
 
 

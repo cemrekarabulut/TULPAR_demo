@@ -9,6 +9,7 @@ import pytest
 from sim_doubles import Doubles
 
 from engine.__main__ import main
+from engine.contracts import SetupError
 from engine.sim.inputs import Transmission, load_inputs
 from engine.sim.outputs import MARKER_NAME
 from engine.sim.ports import MissingModuleError, Modules, load_modules
@@ -369,6 +370,19 @@ def test_two_runs_are_byte_identical(tmp_path):
     assert outputs[0] == outputs[1] and "replay.INCOMPLETE.jsonl" in outputs[0]
 
 
+def test_run_empties_the_evidence_store_before_the_first_window(tmp_path):
+    class Resettable(Doubles):
+        def reset(self):
+            self.calls.append(("reset", None, None))
+            self.store.clear()
+
+    d = Resettable()
+    d.store["UAV-1"] = {"önceki-run": None}  # aynı süreçteki önceki run'dan kalan kayıt
+    go(tmp_path, d)
+    assert d.calls[0] == ("reset", None, None) and d.calls.count(("reset", None, None)) == 1
+    assert "önceki-run" not in d.views["UAV-1", 0]
+
+
 def test_failed_run_leaves_no_replay(tmp_path):
     go(tmp_path, Doubles())
     broken = Doubles()
@@ -514,3 +528,30 @@ def test_a_broken_dependency_is_not_reported_as_a_missing_package(tmp_path, monk
 def test_engine_does_not_import_test_code():
     for path in (ROOT / "engine" / "sim").glob("*.py"):
         assert "doubles" not in path.read_text(encoding="utf-8")
+
+
+def test_setup_error_during_a_run_is_shown_as_an_error_line(tmp_path, monkeypatch, capsys):
+    """Ör. imzalandıktan sonra değişen girdi: CLI traceback yerine HATA satırı ve 2 döner."""
+    def stop(*args, **kwargs):
+        raise SetupError("OBS-0001: imza bulunamadı")
+    monkeypatch.setattr("engine.__main__.load_modules", lambda keys, allow_missing: Modules())
+    monkeypatch.setattr("engine.__main__.run", stop)
+    data, out = write_inputs(tmp_path), tmp_path / "out"
+    assert main(["run", "--data", str(data), "--out", str(out)]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("HATA: OBS-0001: imza bulunamadı") and "Traceback" not in err
+
+
+def test_unreadable_input_is_reported_as_an_input_error(tmp_path, capsys):
+    """Okuma hatası (OSError alt türleri) HATA satırı olur; Windows'ta da Linux'ta da."""
+    data = tmp_path / "data"
+    (data / "scenario.json").mkdir(parents=True)  # dosya yerine klasör
+    with pytest.raises(InputError, match="okunamadı"):
+        load_inputs(data)
+    note = tmp_path / "notlar.txt"
+    note.write_text("kullanıcı", encoding="utf-8")
+    with pytest.raises(InputError, match="girdi dosyası yok"):  # Linux'ta NotADirectoryError
+        load_inputs(note / "yok")
+    for folder in (data, note / "yok"):
+        assert main(["run", "--data", str(folder), "--out", str(tmp_path / "out")]) == 2
+        assert capsys.readouterr().err.startswith("HATA:")

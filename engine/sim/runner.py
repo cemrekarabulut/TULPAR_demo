@@ -68,6 +68,10 @@ class RunResult:
 
 def run(inputs: RunInputs, modules: Modules, out_dir: Path, run_id: str | None = None) -> RunResult:
     out_dir = Path(out_dir)
+    # Kanıt deposu süreç içinde tutulur: aynı süreçteki önceki run'ın kayıtları bu run'a karışmamalı.
+    reset = getattr(modules.evidence, "reset", None)
+    if callable(reset):
+        reset()
     prepare_outputs(out_dir)
     with TemporaryDirectory(dir=out_dir, prefix=".tulpar-run-") as temp:
         stage = Path(temp)

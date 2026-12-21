@@ -121,8 +121,8 @@ Kaynak: yerel TULPAR deposundaki `docs/rsd/TULPAR_RSD.md`. Ekip onayı yine gere
    - Herkese ulaşması gereken kayıtta `recipients` verilmemeli ya da `["ALL"]` yazılmalı.
 3. **Karara bağlandı (Çağlar, 15.12.2026):** `manifest.json` ve `decision_digest.txt` Özgür'ün `engine.audit` paketinde yazılır.
 4. **Kanıt deposu ve gözlemler:** PDF Berra ve Berkan'a, sonraki plan Özgür ve Cemre'ye veriyor. Yukarıdaki tablo sonraki planı izler.
-5. **Kayıtları kim imzalıyor?** Sözleşmede imzalama işlevi yok. Runner kaydı girdide nasıl bulursa öyle iletir; Özgür ile netleşmeli.
-6. **Kanıt deposu durum tutuyor** ama sözleşmede sıfırlama yok. Aynı süreçte iki koşu kayıtları karıştırabilir; CLI her koşuda yeni süreç açtığı için etkilenmez.
+5. **Karara bağlandı (sözleşme v0.2):** Kayıtları ve komut kartlarını `tools/make_keys.py` imzalar; `verify_record` ve `verify_command` imzayı içerik kimliğiyle bulur. Runner'a imza adımı eklenmedi.
+6. **Karara bağlandı (sözleşme v0.2):** `engine.evidence.reset()` var ve `run()` her koşunun başında çağırır. Aynı süreçteki iki gerçek koşu artık depoyu paylaşmaz (`tests/integration/test_same_process_runs.py`).
 7. F3 için iki çelişkili kaydı aynı gözlemciler almalı: `adversary.json` içinde ikisinin de `recipients` alanı A ve B'yi kapsamalı.
 8. **Koşu bitene kadar ulaşmayan kayıt raporlanmıyor.** Yol hiç açılmazsa veya hesaplanan varış zamanı koşu sonuna denk gelir ya da onu aşarsa kayıt değerlendirmeye girmez. `RunEnd` yalnız ulaşmayan komutları listeler. Kayıtları eklemek replay şemasını değiştirir ve Berkan ile onay gerektirir.
-9. **GitHub deposu bu planla uyuşmuyor.** `TULPAR_demo` `main` (0fae0b6) C++/CMake, ns-3 ve `m-sim/` yerleşimi ile `feat/sim-lsc-reference-run` dalını tarif ediyor; bu paket Python, `engine/sim/` ve `feature/simulation-engine` kullanıyor. `main` ile birleştirmeden önce ekipçe karar verilmeli.
+9. **Karara bağlandı:** `main` artık Python düzenini anlatıyor (`README.md`, `docs/development.md`); C++/ns-3 yerleşimi bu demonun kapsamında değil.

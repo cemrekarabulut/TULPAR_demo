@@ -41,7 +41,7 @@ Her paket işlevlerini paket düzeyinde sunar (ör. `from engine.crypto import v
 - İlk pencerede `prior_state` ve `prior_task_state` `None`'dır; `prior_history` boş bir demettir.
 - Karar özetine `run_id`, dosya yolları ve imza baytları girmez. `out_dir` run'ın geçici klasörüdür; yolu manifest'e yazılmaz.
 - Bir paket gerçek run'a hazır değilse (ör. anahtar klasörü yok) `engine.contracts.SetupError` fırlatır. Runner bunu `load_key_context` sırasında eksik modül gibi ele alır: `--allow-incomplete` ile paketi atlayıp eksiklere yazar, aksi halde run'ı başlatmaz. Run sırasında çıkan `SetupError` (ör. girdisi değişmiş kayıt) run'ı durdurur; CLI bunu da `HATA:` satırıyla göstermelidir.
-- Kanıt deposu süreç içinde tutulur. Aynı süreçte yeni run'dan önce `engine.evidence.reset()` çağrılır; çağrılmazsa depo, bir gözlemcinin görünüm penceresi geriye gittiği anda `EvidenceStoreError` verir. CLI her run'ı yeni süreçte açtığı için etkilenmez.
+- Kanıt deposu süreç içinde tutulur. Runner her run'ın başında `engine.evidence.reset()` çağırır; çağrılmasaydı depo, bir gözlemcinin görünüm penceresi geriye gittiği anda `EvidenceStoreError` verirdi.
 
 ## Olaylar
 
@@ -84,6 +84,6 @@ Girdi dosyaları kaynak olayları taşır, beklenen sonuçları taşımaz. Fazla
 3. **`recipients` kalıcı erişim kapsamı mı?** WP02 varsayımı: evet.
 4. **`DigestMismatch` olayında eş kimliği:** `reconcile` şu an eşin kimliğini almıyor.
 
-Runner tarafında bekleyen (WP02): `engine/sim/ports.py` içindeki `load_modules`, `SetupError`'ı yukarıdaki kurala göre karşılamalı (`tests/integration/test_shared_contract.py` denetler); `engine/__main__.py` run sırasında çıkan `SetupError`'ı da `HATA:` olarak göstermeli. İsteğe bağlı: `run()` başında `engine.evidence.reset()`.
+Runner bu kuralları uygular: `load_modules`, `load_key_context` sırasındaki `SetupError`'ı eksik modül sayar; CLI, run sırasında çıkan `SetupError`'ı ve girdi okuma hatalarını (`OSError`) `HATA:` satırı ve çıkış kodu 2 ile gösterir (`tests/integration/test_shared_contract.py`, `tests/sim/test_sim_runner.py`).
 
 [Repo ana sayfası](../README.md) · [Geliştirme yapısı](development.md)

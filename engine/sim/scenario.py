@@ -106,8 +106,10 @@ def read_json(path: Path) -> Any:
     try:
         text = path.read_text(encoding="utf-8")
         return json.loads(text, parse_constant=reject_constant, object_pairs_hook=unique)
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):
         raise InputError(f"girdi dosyası yok: {path}") from None
+    except OSError as exc:  # ör. klasör, izin yok: kullanıcıya HATA olarak gösterilir
+        raise InputError(f"girdi dosyası okunamadı: {path} ({exc.strerror or exc})") from None
     except json.JSONDecodeError as exc:
         raise InputError(f"{path}: JSON okunamadı ({exc})") from exc
 
