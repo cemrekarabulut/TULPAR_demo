@@ -349,7 +349,7 @@ def test_real_writer_covers_command_and_lsc_events(tmp_path):
     modules = Modules(
         crypto=SimpleNamespace(verify_command=lambda card, ctx: verified, verify_record=None),
         evidence=SimpleNamespace(snapshot=lambda o, w: EvidenceSnapshot(o, w, "d", ()),
-                                 reconcile=lambda o, d, r: EvidenceDelta(o), ingest=None),
+                                 reconcile=lambda o, p, d, r: EvidenceDelta(o), ingest=None),
         security=SimpleNamespace(assess_observation=lambda s, p, pol: nothing,
                                  assess_security=lambda s, o, p, pol: nothing, reassess=None),
         mission=SimpleNamespace(evaluate_mission=evaluate_mission,

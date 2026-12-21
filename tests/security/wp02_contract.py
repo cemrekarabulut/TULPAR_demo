@@ -39,7 +39,7 @@ class TestInputs:
                 affected.add(body["t"] // 5000)
         return SimpleNamespace(events=(), affected_windows=tuple(sorted(affected)))
 
-    def reconcile(self, observer, peer_digest, eligible):
+    def reconcile(self, observer, peer, peer_digest, eligible):
         return self.ingest(observer, eligible)
 
     def snapshot(self, observer, window):

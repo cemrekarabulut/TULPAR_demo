@@ -52,12 +52,13 @@ class Doubles:
         return NS(affected_windows=(), events=tuple(
             {"type": "RecordAccepted", "subject": r["obsId"]} for r in added))
 
-    def reconcile(self, who, peer_digest, eligible):
+    def reconcile(self, who, peer, peer_digest, eligible):
         self.eligible += [(who, r) for r, _ in eligible]
+        self.peers = getattr(self, "peers", []) + [(who, peer)]
         added = self._add(who, eligible)
         self.reconciled.append((who, tuple(r["obsId"] for r in added)))
         return NS(affected_windows=tuple(r["t"] // 5000 for r in added),
-                  events=({"type": "PullDone", "payload": {"added": len(added)}},))
+                  events=({"type": "PullDone", "subject": peer, "payload": {"added": len(added)}},))
 
     def snapshot(self, who, window):
         self.calls.append(("freeze", who, window))

@@ -237,12 +237,12 @@ class _Run:
             for _, result in batch:
                 self._emit("evidence", now, result, who)
             deltas = [m.evidence.ingest(who, batch)] if batch else []
-            for digest, records in pulls[who]:
+            for peer, digest, records in pulls[who]:
                 pulled = self._verify(records)
                 for _, result in pulled:
                     if not result.valid:  # yalnız bekleyen kayıtta olur; depodakiler zaten geçerliydi
                         self._emit("evidence", now, result, who)
-                deltas.append(m.evidence.reconcile(who, digest, pulled))
+                deltas.append(m.evidence.reconcile(who, peer, digest, pulled))
             for delta in deltas:
                 self._emit("evidence", now, delta, who)
                 late[who].update(w for w in delta.affected_windows if w < window)
@@ -322,7 +322,7 @@ class _Run:
             offer = dict(self._stored(peer))
             for _, record in self.held[who, peer].freeze(sent):
                 offer.setdefault(_content(record), record)
-            self.pulls.push(sent + delay, (who, (self.snapshots[peer].digest, tuple(offer.values()))))
+            self.pulls.push(sent + delay, (who, (peer, self.snapshots[peer].digest, tuple(offer.values()))))
             self.rejoined.push(sent + settle, (sent, peer, who))
 
     def _schedule_missed(self, now: int) -> None:
@@ -339,7 +339,7 @@ class _Run:
             missed = tuple(r for key, r in self._stored(peer).items()
                            if self.sent_ms[key] < joined and key not in self._stored(who))
             if missed:
-                self.pulls.push(now + delay, (who, (self.snapshots[peer].digest, missed)))
+                self.pulls.push(now + delay, (who, (peer, self.snapshots[peer].digest, missed)))
 
     def _stored(self, who: str) -> dict[str, Any]:
         """Son görünümdeki kayıtlar, içerikleriyle. Kapsamı bilinmeyen kayıt koşuyu durdurur."""

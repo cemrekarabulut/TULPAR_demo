@@ -50,17 +50,20 @@ def ingest(observer: PlatformId,
     return EvidenceDelta(observer, added, windows, events)
 
 
-def reconcile(observer: PlatformId, peer_digest: str,
+def reconcile(observer: PlatformId, peer: PlatformId, peer_digest: str,
               eligible_records: Sequence[tuple[Record, VerificationResult]]) -> EvidenceDelta:
-    """Birleşmede eşten gelen kayıtlar. Özetler eşit olsa da her kayıt işlenir."""
+    """Birleşmede `peer` eşinden gelen kayıtlar. Özetler eşit olsa da her kayıt işlenir.
+
+    Sözleşme v0.3: DigestMismatch ve PullDone olaylarının `subject` alanı eşin kimliğidir.
+    """
     local = digest_of(_STORES.get(observer, {}))
     events: list[EventDraft] = []
     if peer_digest != local:
-        events.append({"type": "DigestMismatch", "subject": None,
+        events.append({"type": "DigestMismatch", "subject": peer,
                        "payload": {"local_digest": local, "peer_digest": peer_digest}})
     added, windows, accepted = _admit(observer, eligible_records, "pull")
     events.extend(accepted)
-    events.append({"type": "PullDone", "subject": None, "payload": {
+    events.append({"type": "PullDone", "subject": peer, "payload": {
         "offered": len(eligible_records), "added": len(added),
         "affected_windows": list(windows)}})
     return EvidenceDelta(observer, added, windows, tuple(events))

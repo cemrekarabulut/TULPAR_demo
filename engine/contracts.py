@@ -115,9 +115,10 @@ class EvidenceModule(Protocol):
     def snapshot(self, observer: PlatformId, window: WindowId) -> EvidenceSnapshot:
         """O ana kadar depoya giren kayıtların görünümü. Depoyu değiştirmez; sonraki görünümü sabitlemez."""
 
-    def reconcile(self, observer: PlatformId, peer_digest: str,
+    def reconcile(self, observer: PlatformId, peer: PlatformId, peer_digest: str,
                   eligible_records: Sequence[tuple[Record, VerificationResult]]) -> EvidenceDelta:
-        """Birleşmede eşten gelen, alıcı kapsamındaki kayıtlar. Özetler eşit olsa da her kayıt işlenir."""
+        """Birleşmede `peer` eşinin sunduğu kayıtlar (v0.3: eşin deposundaki her kayıt). Özetler eşit
+        olsa da her kayıt işlenir. DigestMismatch ve PullDone olaylarının `subject` alanı eştir."""
 
 
 class AuditModule(Protocol):

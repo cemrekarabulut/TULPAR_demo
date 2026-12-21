@@ -111,7 +111,7 @@ def test_reconcile_processes_records_even_when_digests_match(tmp_path):
     ctx = key_context(tmp_path, [a, b])
     evidence.ingest("USV-3", pairs(ctx, a))
     own = evidence.snapshot("USV-3", 0).digest
-    delta = evidence.reconcile("USV-3", own, pairs(ctx, a, b))
+    delta = evidence.reconcile("USV-3", "UAV-1", own, pairs(ctx, a, b))
     assert delta.added == ids(b)
     types = [e["type"] for e in delta.events]
     assert types == ["RecordAccepted", "PullDone"]
@@ -125,9 +125,11 @@ def test_late_record_reports_its_own_window_and_keeps_history(tmp_path):
     evidence.ingest("USV-3", pairs(ctx, new))
     evidence.ingest("UAV-1", pairs(ctx, old))
     peer = evidence.snapshot("UAV-1", 10)
-    delta = evidence.reconcile("USV-3", peer.digest, pairs(ctx, old))
+    delta = evidence.reconcile("USV-3", "UAV-1", peer.digest, pairs(ctx, old))
     assert delta.affected_windows == (2,)
     assert [e["type"] for e in delta.events] == ["DigestMismatch", "RecordAccepted", "PullDone"]
+    # Sözleşme v0.3: uzlaştırma olaylarının öznesi eştir.
+    assert [e["subject"] for e in delta.events if e["type"] != "RecordAccepted"] == ["UAV-1", "UAV-1"]
     for event in delta.events:
         validate_draft("evidence", event)
     assert [b["obsId"] for b, _ in evidence.snapshot("USV-3", 10).records] == ["O11", "O12"]
@@ -136,8 +138,8 @@ def test_late_record_reports_its_own_window_and_keeps_history(tmp_path):
 def test_second_copy_from_another_peer_has_no_window(tmp_path):
     a = record("O13", 3000, "UAV-1")
     ctx = key_context(tmp_path, [a])
-    first = evidence.reconcile("USV-3", "peer-1", pairs(ctx, a))
-    second = evidence.reconcile("USV-3", "peer-2", pairs(ctx, a))
+    first = evidence.reconcile("USV-3", "UAV-1", "peer-1", pairs(ctx, a))
+    second = evidence.reconcile("USV-3", "USV-1", "peer-2", pairs(ctx, a))
     assert first.affected_windows == (0,) and (second.added, second.affected_windows) == ((), ())
     assert second.events[-1]["payload"] == {"offered": 1, "added": 0, "affected_windows": []}
 
@@ -145,7 +147,7 @@ def test_second_copy_from_another_peer_has_no_window(tmp_path):
 def test_reconcile_skips_invalid_pairs_without_new_events(tmp_path):
     good, forged = record("O15", 1000, "UAV-1"), record("O16", 1000, "USV-1", signedBy="UAV-1")
     ctx = key_context(tmp_path, [good, forged])
-    delta = evidence.reconcile("USV-3", "peer", pairs(ctx, forged, good))
+    delta = evidence.reconcile("USV-3", "UAV-1", "peer", pairs(ctx, forged, good))
     assert delta.added == ids(good)
     assert [e["type"] for e in delta.events] == ["DigestMismatch", "RecordAccepted", "PullDone"]
 

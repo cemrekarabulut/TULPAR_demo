@@ -69,7 +69,9 @@ def test_t06_lost_push_is_repaired_by_pull_after_the_heal(tmp_path):
     assert ("USV-3", "during") in d.ingested  # üretici kendi kaydını hemen görür
     assert ("UAV-1", "before") in d.ingested and ("UAV-1", "during") not in d.ingested
     assert ("UAV-1", ("during",)) in d.reconciled
+    assert ("UAV-1", "USV-3") in d.peers and ("USV-3", "UAV-1") in d.peers  # eş kimliği geçirilir
     pull = next(e for e in events if e["type"] == "PullDone" and e["observer"] == "UAV-1")
+    assert pull["subject"] == "USV-3"
     assert pull["t"] == 45_000  # özet 40.000 ms'de çıkar, 40.040'ta varır, o pencere 45.000'de kapanır
     # Her yön için tek pull: A'daki iki araç ile USV-3 arasında. Eksik yoksa ikincisi yapılmaz.
     assert Counter(e["observer"] for e in events if e["type"] == "PullDone") == {
