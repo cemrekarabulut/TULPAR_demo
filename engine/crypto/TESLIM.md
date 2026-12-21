@@ -1,8 +1,6 @@
-# WP04 teslim notu: Crypto, Evidence & Integration (Özgür)
+# WP04 · Kripto, kanıt ve audit
 
-Dal `feature/evidence-crypto`, tabanı `main` (`33d5d54`: ortak sözleşme ve WP05). Sözleşme sürümü 0.2 ([docs/contract.md](../../docs/contract.md)).
-
-**Durum:** `engine.crypto`, `engine.evidence`, `engine.audit`, `tools/make_keys.py` ve `tools/run_twice.py` çalışıyor. Beş paket birleşik kopyada gerçek kodla birlikte çalıştı: run COMPLETE bitti, planın 4–6. sayfalarındaki 18 sahnenin hepsi beklenen sonucu verdi, T01 geçti, eşik değişimi (canlı an) sonucu değiştirdi ve WP05 görüntüleyicisi replay'i açtı. Bunun için WP03'ün gözlem dosyasındaki `profile` ve `modality` alanlarının WP01 politikasıyla uyuşması gerekiyor (aşağıda).
+Sorumlu Çağlar. [Sözleşme v0.3](../../docs/contract.md) ile gerçek koşu, kanıt deposu, imza doğrulama ve iki koşu karşılaştırması birlikte çalışır.
 
 ## Çalıştırma
 
@@ -10,11 +8,11 @@ Dal `feature/evidence-crypto`, tabanı `main` (`33d5d54`: ortak sözleşme ve WP
 python -m pip install -r requirements.txt
 python tools/make_keys.py              # keys/: açık anahtarlar ve girdilerin imzaları
 python -m pytest tests/crypto tests/evidence tests/integration
-python -m engine run --out out/a       # bütün paketler birleşince
+python -m engine run --out out/a
 python tools/run_twice.py              # T01; iki run da COMPLETE olmalı
 ```
 
-Girdi dosyaları değişince `make_keys` yeniden çalıştırılır. Aynı süreçte ikinci run'dan önce `engine.evidence.reset()` çağrılmalıdır; çağrılmazsa depo hata verir. CLI her run'ı yeni süreçte açtığı için etkilenmez.
+İmzalanacak içerik değişince `make_keys` çalıştırılır. `runner.run()` başlangıçta `engine.evidence.reset()` çağırır. Yalnızca politika eşiğini değiştiren T15 aynı imzaları kullanır.
 
 ## Dosyalar
 
@@ -39,30 +37,7 @@ Girdi dosyaları değişince `make_keys` yeniden çalıştırılır. Aynı süre
 - **Kanıt deposu:** Yalnız büyür; geçersiz kayıt girmez; ikinci kopya pencere üretmez; görünüm salt okunurdur, girdiyle eşittir ve özeti geliş sırasından bağımsızdır. `reset()` olmadan yeni run'a geçilirse hata verir.
 - **Karar özeti:** Evidence, security ve mission olayları ile `LscDecision`; her olaydan `t`, `type`, `observer`, `subject`, `payload`. `seq`, `run_id`, dosya yolları ve imza baytları dışarıdadır.
 
-## Test sonuçları (21.12.2026)
-
-Linux, Python 3.12, pytest 9.1.1, liboqs 0.17.0.
-
-| Kapsam | Komut | Sonuç |
-| --- | --- | --- |
-| Bu dal | `python -m pytest tests` | 162 geçti, 31 atlandı (WP05'in testleri dahil; WP01, WP02, WP03 dalda yok) |
-| main + WP01 + WP02 + WP03 + WP04 birleşik, WP02 ekiyle, `keys/` yok | `python -m pytest tests` | 422 geçti. Hatalar: `test_out_must_be_a_folder` (WP02, Linux), `test_record_sensor_fields_match_policy` (WP03 verisinde 82 uyumsuzluk) ve aynı veri yüzünden `test_plan_scenes.py`'nin 11 testi. Ek olmadan 6 WP02 testi daha `KeyContextError` alıyor |
-| Aynısı, WP03 gözlemlerinden `profile`/`modality` çıkarılmış yerel kopyayla | `python -m pytest tests` | 432 geçti; plan sahnelerinin 11 testi geçti. Kalan: WP02'nin Linux testi ve WP03'ün iki üreteç testi (yerel kopya üreteçle eşleşmediği için) |
-| Gerçek tam run, aynı yerel kopyayla | `python tools/make_keys.py`, `python tools/run_twice.py`; RunId `TULPAR-DEMO-19` | İki run COMPLETE; karar özeti `f1ea171d…` iki run'da aynı, replay bayt düzeyinde aynı: T01 geçti. Sahte tek imzalı HOLD (DP2) her alıcıda reddedildi; DP1, DP3, DP4 iki operatörle doğrulandı |
-| Canlı an (plan s. 7) | `policy.json` içinde Refuted eşiği −9000 | C1, 19 gözlemcide Refuted'dan Reported'a döndü (L = −8832); karar özeti değişti |
-| WP05 görüntüleyicisi | `python -m viewer out/t01/a/replay.jsonl`, `python tools/package_panel.py` | Replay açıldı, TEST ONLY değil; tek dosyalık panel üretildi |
-
-| Kabul | Nerede | Not |
-| --- | --- | --- |
-| T08 | `tests/crypto`, gerçek run | İki farklı operatör geçer; tek imza, aynı operatörün iki imzası ve değiştirilmiş içerik reddedilir. Gerçek run'da DP2 her alıcıda reddedildi |
-| T07 (depo) | `tests/evidence`, pipeline | Geç kayıt pull ile eski penceresiyle girer, eski kayıtlar korunur. `HistoryCorrection` WP01'in |
-| T05 (destek) | `tests/crypto`, pipeline | Sahte imza gerçek doğrulamada her alıcıda düşer; F3 çifti ikisi de geçerli kalır |
-| T01 | pipeline, `tools/run_twice.py` | İki COMPLETE run, aynı özet ve aynı replay (WP03 verisi yerelde düzeltilerek). Yeni anahtarlarla da aynı özet |
-| X01, X04 | `tests/integration` | Sözleşme testi; `test_plan_scenes.py` gerçek modüllerle tam run'ı plana karşı denetler; `run_twice` eksik modüllü run'ı kabul etmez |
-
-## Diğer paketlerden beklenenler
-
-Üçü de entegrasyon dalında çözüldü:
+## Entegrasyon
 
 | Konu | Durum |
 | --- | --- |
@@ -70,7 +45,7 @@ Linux, Python 3.12, pytest 9.1.1, liboqs 0.17.0.
 | WP03 sensör alanları | Gözlemlerde `profile` ve `modality` yazılmaz; WP01 bunları `policy.json`'dan alır. Uyumsuzluk sayısı 0 |
 | T05'in gerçek run'da görünmesi | `adversary.json`'da UAV-11, UAV-3 adına kendi anahtarıyla imzalı `OBS-0027` kaydını gönderir (`signedBy`). 19 alıcının hepsi `RecordRejected` (`bad-signature`) yazar, UAV-3 Trusted kalır (`test_t05_forged_signature_is_rejected_everywhere_and_makes_no_f3`) |
 
-## Bilinen eksikler
+## Kanıt ve kurulum
 
-- Sözleşme v0.3 ile kapandı: `reconcile` eşi alır ve `DigestMismatch`/`PullDone` öznesi eştir; evidence olaylarının yükleri dondurulmuştur.
-- Windows'ta liboqs, Visual Studio'nun CMake'i ve MSVC ile `~/_oqs` altına derlendi (yaklaşık 1,3 dakika); WSL'de derleyicisiz kurulum `zig cc` ile yapıldı. Adımlar `DEMO_RUNBOOK.md`'de.
+- Sözleşme v0.3 uyarınca `reconcile` eşi alır ve `DigestMismatch`/`PullDone` öznesi eştir; evidence olaylarının yükleri dondurulmuştur.
+- Windows liboqs, WSL, T01 ve T15 adımları [gösterim rehberinde](../../DEMO_RUNBOOK.md) bulunur.

@@ -1,32 +1,32 @@
 # Geliştirme yapısı
 
-Projede birimler modüle göre geliştirilir. Her ekip üyesi küçük, sürümlü test girdileriyle bağımsız başlayabilir. İlk bütünleşik koşu, ortak sözleşmelerin gerçek sağlayıcı ve tüketicilerle bağlandığı noktada yapılır.
+Çağlar, WP01–WP05 ve sözleşme bakımından sorumludur. Üretici, tüketici, JSON şeması ve testleri aynı değişiklikte güncelleyin. Karar değişikliklerini [sözleşmede](contract.md) kayıt altına alın.
 
-## Planlanan dosya yerleşimi
+## Çalışan sistem
 
-| Yol | İçerik |
+| Yol | Görev |
 | --- | --- |
-| `engine/types.py`, `engine/contracts.py`, `schemas/` | Ortak kimlikler, olay zarfları, paket arayüzleri ve JSON şemaları ([ortak sözleşme](contract.md)) |
-| `engine/sim/`, `engine/__main__.py` | Saat, senaryo, ağ ve SATCOM, LSC, runner ve tek replay yazıcısı |
-| `engine/crypto/`, `engine/evidence/`, `engine/audit/` | ML-DSA-87 doğrulama, yerel kanıt deposu ve uzlaştırma, manifest ve karar özeti |
-| `engine/security/` | Gözlem birleştirme, kanal ve platform güven durumu, geçmiş düzeltmesi |
-| `engine/mission/` | Görev durumları, operatör komutları ve LSC istekleri |
-| `viewer/`, `panel/` | SIMDIS oynatımı ve çevrimdışı HTML paneli; tamamlanmış replay'i salt okunur açar |
-| `data/` | Sabit sentetik girdiler: senaryo, gözlemler, saldırgan kayıtları, operatör kartları, politika |
-| `tools/` | Anahtar üretimi, gözlem üreteci, iki run karşılaştırması, panel paketleme |
-| `tests/`, `fixtures/` | Paket, sözleşme ve entegrasyon testleri; yalnız testlerde kullanılan sentetik örnekler |
-| `keys/`, `out/` | Yerel demo anahtarları ve run çıktıları, Git dışında |
+| `engine/types.py`, `engine/contracts.py`, `schemas/` | Olay tipleri, zorunlu alanlar, iç yükler ve değer kümeleri |
+| [WP02](../engine/sim/TESLIM.md) | Saat, giriş, BFS erişimi, SATCOM, LSC, runner ve tek replay yazıcısı |
+| [WP04](../engine/crypto/TESLIM.md) | ML-DSA-87, kanıt deposu, eşler arası uzlaştırma ve audit |
+| [WP01](../engine/security/TESLIM.md) | Kök katkıları, LLR, sınıf, kanal, güven ve geçmiş düzeltmesi |
+| [WP03](../engine/mission/TESLIM.md) | Komut süresi, görev geçişleri, LSC istekleri, gözlem üreteci |
+| [WP05](../viewer/README.md) | JSONL okuyucu, T13, tek HTML, yerel ASI ve SIMDIS oynatıcısı |
+| `data/` | Tek takvim ve sentetik kaynak kayıtları. Beklenen kararlar testlerde kalır |
+| `fixtures/`, `tests/` | Test girdileri, birim ve gerçek entegrasyon kontrolleri |
 
-Ortam Python 3.12'dir: tek süreç, tek thread, standart kütüphane, `liboqs-python` ve `pytest` ([requirements.txt](../requirements.txt)). SIMDIS SDK dosyaları repoya konmaz; SDK ile Windows kontrolü ayrı kanıt olarak saklanır.
+Python 3.12, tek süreç ve tek iş parçacığı kullanılır. Her 5 saniyelik yarı açık pencereden sonra bütün gözlemcilerde sırasıyla Freeze, Observation, Security ve Apply tamamlanır. Bağlantı takvimi erişimi belirler. İlk dağıtım hedefleri `recipients` ile sınırlıdır. Bağlantı yeniden kurulduğunda eşler sakladıkları bütün kayıtları paylaşır.
 
-## İlk entegrasyon sırası
+Gözlemleri `python -m tools.gen_observations` ile üretin. Profil ve modalite politikadan gelir. Kayıt veya kart değişince `python tools/make_keys.py` ile imzaları yenileyin. Çalışma dizini depo kökü olmalı. `engine/` içinden betik çalıştırmak Python'un `types` modülünü gölgeleyebilir.
 
-1. Ortak sözleşme `main`'e girer; paket dalları güncel `main`'den açılır veya üzerine rebase edilir.
-2. Her paket, ilgili arayüzleri test karşılıklarıyla besleyerek kendi testlerini çalıştırır. Test karşılıkları `tests/` altında kalır.
-3. Runner önce gerçek crypto ve evidence paketlerine, ardından security ve mission paketlerine bağlanır.
-4. `python -m engine run --out out/a` ve `--out out/b` aynı girdilerle çalıştırılır; iki karar özeti eşleşmelidir (T01).
-5. Tamamlanmış run'ın replay'i ve manifesti viewer'da ve panelde açılır. Bağımsız değerlendirme aynı run'ı referans alır.
+## Kontrol sırası
 
-Bir test/PR kaydı karar ID’sini, fixture veya koşu kimliğini, test komutunu, sonucu ve kanıt yolunu taşır. Referans verisinde yalnız girdiler sabittir. Alıcının teslim, uygulama, görev ve emniyet sonuçları koşuda hesaplanır. Bağımsız beklenen sonuçlar modül ve viewer girdilerinden ayrı tutulur.
+1. [Sunum rehberindeki](../DEMO_RUNBOOK.md) kurulumu yapın. `python tools/run_twice.py` ve `python tools/run_threshold.py` ile referansı ve varyantı üretin.
+2. `TULPAR_REPLAY=out/a/replay.jsonl` ve `TULPAR_SCENARIO=data/scenario.json` ortam değişkenleriyle `python -m pytest -rs` çalıştırın. İki yol olmadan T13'ün dış replay testi atlanır.
+3. `python -m viewer.t13 out/a/replay.jsonl data/scenario.json` ile olay dizisini denetleyin. `tests/integration/test_plan_scenes.py` kendi anahtarlarını geçici dizinde üretir ve gerçek modülleri yükler.
+4. `python tools/package_panel.py` ile paketi yeniden üretin. Windows'ta SDK derlemesinden sonra `node tests/visual/offline.cjs` ile T14 ve X05'i çalıştırın. Node ve Playwright yalnız tarayıcı testi içindir.
+5. `python scripts/check_docs.py` ve `git diff --check` çalıştırın. SDK, özel anahtar, koşu çıktısı veya derleme dosyası eklemeyin.
+
+`--allow-incomplete` yalnız geliştirme içindir. Eksik aşama atlanır. Eksik koşunun dosya adı `replay.INCOMPLETE.jsonl` olur ve bu koşu kabul kanıtı sayılmaz. `tests/security/wp02_contract.py` içindeki dar kapsamlı test karşılıkları da gerçek koşuya girmez.
 
 [Repo ana sayfası](../README.md) · [Katkı rehberi](../CONTRIBUTING.md)

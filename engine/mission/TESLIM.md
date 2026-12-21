@@ -1,6 +1,6 @@
-# WP03 · Cemre Karabulut
+# WP03 · Görev ve senaryo verisi
 
-Yerel dal `feature/mission-management`. Taban, ortak sözleşme v0.1'i `main` dalına alan `1537cb1` commit'idir. Görev davranışı WP03, ana plan ve üç günlük demo planına dayanır.
+Sorumlu Çağlar. Girdiler WP01 politikası, WP02 teslim takvimi ve WP04 imza doğrulaması ile birlikte çalışır.
 
 ## Dosyalar
 
@@ -27,7 +27,7 @@ python -m pytest -p no:cacheprovider -q -rs tests/mission tests/integration
 python scripts/check_docs.py
 ```
 
-İlk teslimde Python 3.13.5 ve pytest 9.2.0 ile 56 test geçmiş, taban commit'inde olmayan modüllere bağlı 17 ortak test atlanmıştı. Entegrasyon dalında (sözleşme v0.3) aynı komutlar Python 3.12.14 ve pytest 9.1.1 ile çalıştırıldı: `gen_observations` girdiyi değiştirmedi, 104 test geçti, atlanan yok; belge kontrolü geçti.
+Windows Python 3.12.14 ile üreteç aynı 53 kaydı yeniden üretti. Görev ve gerçek koşu testleri [kabul tablosunda](../../DEMO_RUNBOOK.md) yer alır.
 
 | Kabul | Doğrulanan kapsam |
 | --- | --- |
@@ -35,11 +35,11 @@ python scripts/check_docs.py
 | T09 | B grubundaki yedi alıcı ayrı değerlendiriliyor. Süren devriye devam ediyor. UAV-6’nın 23:30 başlangıcı erteleniyor, süresi içinde ulaşan RESUME ile başlıyor. |
 | T10 | Tekrarlanan komut aynı alıcıda tek uygulama olayı ve tek etki üretiyor. |
 | T12 desteği | ABORT, bekleme, tekrar ve dönüş durumları; gerçek koşuda USV-7'nin ilk LSC isteği reddedilir, yasak bölge sonrasında kabul edilir (`test_dp4_abort_return_waits_for_the_no_go_zone`). |
-| X01 ve X02 desteği | Girdi biçimi, kimlikler, zaman, alıcı kapsamı ve iki ayrı süreçte bayt düzeyinde aynı gözlem çıktısı doğrulandı. Ortak şema onayı bekliyor. |
+| X01 ve X02 desteği | Girdi biçimi, kimlikler, zaman, alıcı kapsamı ve iki ayrı süreçte bayt düzeyinde aynı gözlem çıktısı doğrulandı. Şema denetimi X01 kapsamındadır. |
 
 ## Kararlar
 
-Bu notta "ekipçe doğrulanacak" diye bırakılan varsayımlar sözleşme v0.3'te karara bağlandı ([docs/contract.md, Kararlar](../../docs/contract.md#kararlar-v03)):
+Komut süreleri ve görev varsayımları v0.3 kapsamında onaylandı ([docs/contract.md, Kararlar](../../docs/contract.md#kararlar-v03)):
 
 - Komut süresi kartın `t` anında başlar; Freeze anı süre sonuna eşitse komut uygulanmaz. RESUME süresi kabul penceresidir ve geçerli RESUME hedef HOLD'u kaldırır. Tek imzalı DP2, DP1 gibi 600 s alır (karar 4).
 - `commonCause` politikadan gelir; gözlemdeki alan isteğe bağlıdır. `FEED-7` RSD-OBS-03d dışında bir demo uzantısıdır (karar 2). Kart imzacıları v0.2'de, mission olay yükleri v0.3'te donduruldu (karar 9).

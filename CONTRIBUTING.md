@@ -2,7 +2,7 @@
 
 ## Çalışma dalı
 
-[README’deki rol dalını](README.md#modüller-ve-çalışma-dalları) `origin/main` tabanından aç veya ekipte daha önce açıldıysa onu kullan. Dal biçimi `<type>/<scope>-<work-item>`. Küçük ASCII harfler, rakamlar ve kısa çizgiler kullan.
+[Paketler](README.md#modüller-ve-çalışma-dalları) tek sahipte. Demo değişiklikleri için bütünleşik sürümü taban al. Dal biçimi `<type>/<scope>-<work-item>`. Küçük ASCII harfler, rakamlar ve kısa çizgiler kullan.
 
 Modül, ortak veri sözleşmesi veya entegrasyonun tek bir sorumluluğuna odaklan. Ortak bir arayüz değişirse üretici ve tüketici aynı PR’da alanı, sürümü ve test fixture’ını birlikte günceller. Bunun dışındaki projenin teknik kararları için ekibin paylaştığı uygulama rehberini kullan.
 
@@ -36,7 +36,7 @@ Windows’ta Python komutu `py -3 scripts/check_docs.py` olarak da çalıştır�
 
 ## İnceleme ve teslim
 
-1. Rol dalını gönder ve hedefi `main` olan bir PR aç.
+1. Yalnızca onaylanan dalı gönder. PR açma, birleştirme ve `main` değişiklikleri için ayrıca onay al.
 2. [PR şablonuna](.github/pull_request_template.md) değişiklik kapsamı, kontrol komutu, gözlenen sonuç ve bekleyen doğrulamaları ekle.
 3. Ortak arayüz değiştiyse ilgili sağlayıcı ve tüketiciyle fixture uyumunu kontrol et.
 4. İşlem sonuçlarını üreten testler ile replay üzerinden yalnız görüntülenen kanıtları ayrı kaydet.

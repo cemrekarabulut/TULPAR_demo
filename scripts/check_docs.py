@@ -9,6 +9,9 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_DOCS = (
     Path("README.md"),
+    Path("DEMO_RUNBOOK.md"),
+    Path("viewer/README.md"),
+    *(Path("engine") / name / "TESLIM.md" for name in ("security", "sim", "mission", "crypto")),
     Path("CONTRIBUTING.md"),
     Path("AGENTS.md"),
     Path("docs/development.md"),

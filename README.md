@@ -1,59 +1,49 @@
-# TULPAR Demo
+# TULPAR Demo · Üç Kriz, Tek Sistem
 
-**Üç Kriz, Tek Sistem** · Akademik, çevrimdışı simülasyon demosu
-
-TULPAR, tek bir sentetik referans koşuda çelişkili gözlemlerin değerlendirilmesini, bağlantı kesintisinde yerel kararların sürmesini ve operatör komutlarının emniyet koşullarıyla birlikte uygulanmasını gösterir. Hedef, 19 temsilî platformlu 30 dakikalık koşudan en çok üç dakikalık bir SIMDIS gösterimi hazırlamaktır.
+COMP 4910 için çevrimdışı, sentetik 19 platformlu bir gösterim. Motor 30 dakikalık devriyeyi ve son 5 saniyelik kanıt penceresini tek süreçte işler. Aynı `replay.jsonl` dosyası SIMDIS ve bağımsız HTML panelde açılır.
 
 ## Başlangıç
 
-Demo, Python 3.12 ile tek süreçte çalışır. Bağımlılıklar `liboqs-python` (ML-DSA-87 imzası) ve `pytest`'tir; ns-3 ve C++ motoru bu demoda yoktur. Paketler arası arayüz [ortak sözleşmede](docs/contract.md) tanımlıdır.
+Windows'ta Python 3.12 kullanın. İlk kurulumda Git, Visual Studio C++ araçları ve CMake gerekir. Sunumdan önce [kurulum, prova ve yedek planını](DEMO_RUNBOOK.md) izleyin. Komutları depo kökünden PowerShell'de çalıştırın.
 
-```bash
-git clone https://github.com/cemrekarabulut/TULPAR_demo.git
-cd TULPAR_demo
-python -m venv .venv
-.venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -c "import oqs"             # liboqs yoksa bir kez indirip derler
-python -m pytest tests/integration
-# Örnek: WP03 çalışma dalı
-git switch -c feature/mission-management origin/main
+```powershell
+py -3.12 -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -r requirements.txt
+& $py -c "import oqs; print(oqs.oqs_version())"
+& $py tools/make_keys.py
+& $py tools/run_twice.py
+& $py -m viewer.t13 out/a/replay.jsonl data/scenario.json
+& $py tools/package_panel.py
 ```
 
-`liboqs-python`, liboqs C kütüphanesini bulamazsa ilk `import oqs` sırasında onu GitHub'dan indirip derler; bunun için Git, CMake ve bir C derleyicisi gerekir. İnternetsiz provadan önce bu adım bir kez internet varken yapılmalıdır. Komutlar repo kökünden `python -m` ile çalıştırılır: `engine/types.py`, `engine/` klasörü içinden çalıştırılan betiklerde Python'un `types` modülünü gölgeler.
+`out/panel/replay_viewer.html` dosyasını açıp `out/a/replay.jsonl` seçin. A ve B alanlarına ilgili klasörlerden `manifest.json` veya `decision_digest.txt` yükleyin. Eşik provası için `& $py tools/run_threshold.py` çalıştırıp `out/threshold/replay.jsonl` açın.
 
-Dal daha önce açılmışsa `git switch --track origin/<dal-adı>` ile ona geç. Yerelde zaten varsa `git switch <dal-adı>` kullan.
+SDK kuruluysa ilk açılışta aşağıdaki komutu kullanın. Sonraki açılışlarda `-Build` gerekmez.
 
-Bütün paketler birleştiğinde gerçek run şöyle çalışır:
-
-```bash
-python tools/make_keys.py          # keys/: açık anahtarlar ve girdilerin imzaları; girdi değişince yeniden
-python -m engine run --out out/a
-python tools/run_twice.py          # T01: iki run, karar özetleri aynı olmalı
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\open_simdis.ps1 -Build
 ```
 
 ## Modüller ve çalışma dalları
 
-| Paket | Sahip | Kod ve veri | Dal |
-| --- | --- | --- | --- |
-| WP01 Security & Decision | Berra | `engine/security/`, `data/policy.json`, `data/adversary.json` | `feature/security-engine` |
-| WP02 Simulation & Communication | Çağlar | `engine/sim/`, `engine/__main__.py`, `data/scenario.json` | `feature/simulation-engine` |
-| WP03 Mission & Scenario Data | Cemre | `engine/mission/`, `data/operator_cards.json`, `data/observations.json`, `tools/gen_observations.py` | `feature/mission-management` |
-| WP04 Crypto, Evidence & Integration | Özgür | `engine/types.py`, `engine/contracts.py`, `engine/crypto/`, `engine/evidence/`, `engine/audit/`, `schemas/`, `fixtures/` | `feature/evidence-crypto` |
-| WP05 Visualization | Berkan | `viewer/`, `panel/`, `tools/package_panel.py` | |
+Tüm paketlerin sahibi Çağlar. Dört özellik dalı ve ortak altyapı `chore/integrate-all` geçmişinde birleşti. Sözleşme ve demo teslimi `feat/contract-v0.3` üzerinde devam etti. Yedek dal `chore/demo-backup-20261221`.
 
-Her paketin testleri `tests/<alan>/` altındadır. Bir dosyanın tek yazma sahibi vardır; başka paketin dosyasında hata görülürse sahibine bildirilir.
+| Paket | Sahip | Sorumluluk |
+| --- | --- | --- |
+| WP01 | Çağlar | `engine/security/`, politika, saldırgan kayıtları ve yerel kararlar |
+| WP02 | Çağlar | `engine/sim/`, `engine/__main__.py`, senaryo, bağlantı takvimi, LSC ve replay |
+| WP03 | Çağlar | `engine/mission/`, görevler, komut kartları ve gözlem üreteci |
+| WP04 | Çağlar | Ortak tipler, şemalar, ML-DSA-87, kanıt deposu, uzlaştırma ve audit |
+| WP05 | Çağlar | `viewer/`, `panel/`, `simdis/`, çevrimdışı paket ve Windows başlatıcısı |
 
-Üç krizin girdileri tek senaryo dosyasında (`data/scenario.json`) planlanır. Otomatik operatör girdileri bu takvime bağlıdır. Doğrulama, teslim, yerel güvenlik, görev ve emniyet sonuçlarını ilgili modüller hesaplar. SIMDIS tamamlanan koşunun kayıtlarını salt okunur biçimde oynatır.
+Motor Python'dur. Ağ erişilebilirliği sabit takvim ve BFS ile belirlenir. C++ yalnızca SIMDIS oynatıcısında kullanılır. Görev, güvenlik ve emniyet sonuçları motor tarafından üretilir. ns-3, canlı ağ ve gerçek araç kontrolü kapsam dışıdır.
 
 ## Depo rehberi
 
-| Bağlantı | İçerik |
-| --- | --- |
-| [Geliştirme yapısı](docs/development.md) | Planlanan dosya yerleşimi, modül sınırları ve entegrasyon sırası |
-| [Ortak sözleşme](docs/contract.md) | Paketler arası işlevler, olaylar, girdi şemaları ve açık kararlar |
-| [Katkı rehberi](CONTRIBUTING.md) | Dal, commit, push öncesi kontrol ve PR akışı |
-| [Ajan başlangıç notu](AGENTS.md) | Kodlama ajanlarının repo içinde izleyeceği ortak kurallar |
-| [Pull request şablonu](.github/pull_request_template.md) | Değişiklik, karar referansı ve test kanıtı |
+- [Kabul sonuçları ve gösterim sırası](DEMO_RUNBOOK.md)
+- [Geliştirme ve testler](docs/development.md) · [Sözleşme v0.3](docs/contract.md)
+- [SIMDIS ve panel](viewer/README.md)
+- [Katkı rehberi](CONTRIBUTING.md) · [Çalışma kuralları](AGENTS.md) · [PR şablonu](.github/pull_request_template.md)
 
-Repo belgelerini ve iç dosya bağlantılarını yerelde kontrol etmek için `python scripts/check_docs.py` çalıştır. GitHub’daki [Repository checks](https://github.com/cemrekarabulut/TULPAR_demo/actions/workflows/repository-checks.yml) aynı belge kontrolünü uygular. Paket testleri ve 19 platformlu referans run ayrı kabul aşamalarıdır.
+`python scripts/check_docs.py` belge bağlantılarını denetler. `keys/`, `out/`, `build/` ve SDK paketleri Git dışında kalır.
