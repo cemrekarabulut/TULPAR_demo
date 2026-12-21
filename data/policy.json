@@ -1,0 +1,39 @@
+{
+  "version": "0.1",
+  "windowMs": 5000,
+  "weights": {"D": 2944, "N": -2944, "T": 2944, "O": -2944, "U": 0},
+  "thresholds": {
+    "rootCap": 3000,
+    "cancel": 1000,
+    "corroborated": 4000,
+    "confirmed": 7000,
+    "refuted": -7000
+  },
+  "channel": {"comparisonRoots": 2, "contradictoryClaims": 2, "cleanWindows": 3},
+  "platform": {"initial": "Trusted", "F3": "Quarantined"},
+  "profiles": {
+    "UAV-1":  ["EO-X", "E", "EO"],
+    "UAV-2":  ["EO-X", "I", "EO"],
+    "UAV-3":  ["IR-Y", "I", "IR"],
+    "UAV-4":  ["EO-A", "R", "EO"],
+    "UAV-5":  ["EO-X", "I", "EO"],
+    "UAV-6":  ["EO-X", "R", "EO"],
+    "UAV-7":  ["IR-Y", "R", "IR"],
+    "UAV-8":  ["IR-Y", "E", "IR"],
+    "UAV-9":  ["EO-X", "R", "EO"],
+    "UAV-10": ["EO-X", "E", "EO"],
+    "UAV-11": ["IR-Y", "E", "IR"],
+    "UAV-12": ["IR-Y", "I", "IR"],
+    "USV-1":  ["Radar-Z", "R", "Radar"],
+    "USV-2":  ["Radar-Z", "E", "Radar"],
+    "USV-3":  ["Radar-Z", "E", "Radar"],
+    "USV-4":  ["Radar-Z", "I", "Radar"],
+    "USV-5":  ["Radar-Z", "R", "Radar"],
+    "USV-6":  ["Radar-Z", "I", "Radar"],
+    "USV-7":  ["Radar-Z", "R", "Radar"]
+  },
+  "commonCauses": {
+    "C1-berth3-empty": {"UAV-4": "FEED-7", "UAV-5": "FEED-7"},
+    "C1": {"UAV-4": "FEED-7", "UAV-5": "FEED-7"}
+  }
+}
