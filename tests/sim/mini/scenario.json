@@ -1,0 +1,125 @@
+{
+  "scenario_id": "TULPAR-MINI-3",
+  "notes": [
+    "Üç düğümlü mini koşu: yalnız simülasyon testleri içindir."
+  ],
+  "time": {
+    "window_ms": 5000,
+    "end_ms": 65000,
+    "sample_period_ms": 1000,
+    "last_sample_ms": 60000
+  },
+  "origin": {
+    "lat_deg": 40.75,
+    "lon_deg": 27.6
+  },
+  "platforms": [
+    {
+      "id": "UAV-1",
+      "kind": "UAV",
+      "group": "A",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [-8600, -4200, 120],
+        [-3400, -4200, 120],
+        [-3400, -2400, 120],
+        [-8600, -2400, 120]
+      ]
+    },
+    {
+      "id": "USV-1",
+      "kind": "USV",
+      "group": "A",
+      "speed_mps": 4,
+      "endurance_m": 40000,
+      "route_m": [
+        [-8600, -1500, 0],
+        [-6100, -1500, 0],
+        [-6100, 1500, 0],
+        [-8600, 1500, 0]
+      ]
+    },
+    {
+      "id": "USV-3",
+      "kind": "USV",
+      "group": "B",
+      "speed_mps": 4,
+      "endurance_m": 40000,
+      "route_m": [
+        [-2600, -1500, 0],
+        [-1000, -1500, 0],
+        [-1000, 1500, 0],
+        [-2600, 1500, 0]
+      ]
+    }
+  ],
+  "mesh": {
+    "intra_group": "full",
+    "inter_group_links": [
+      ["UAV-1", "USV-3"],
+      ["USV-1", "USV-3"]
+    ],
+    "hop_latency_ms": 40,
+    "events": [
+      {
+        "t_ms": 20000,
+        "state": "down",
+        "links": [
+          ["UAV-1", "USV-3"],
+          ["USV-1", "USV-3"]
+        ]
+      },
+      {
+        "t_ms": 40000,
+        "state": "up",
+        "links": [
+          ["UAV-1", "USV-3"],
+          ["USV-1", "USV-3"]
+        ]
+      }
+    ]
+  },
+  "satcom": {
+    "endpoint": "SUP-EP",
+    "one_way_delay_ms": 270,
+    "gateways": ["USV-1", "USV-3"],
+    "outages": [
+      {
+        "gateways": ["USV-1", "USV-3"],
+        "start_ms": 45000,
+        "end_ms": 55000
+      }
+    ]
+  },
+  "no_go_zones": [],
+  "lsc_limits": {
+    "geofence_m": {
+      "x_min": -9000,
+      "x_max": 9000,
+      "y_min": -4500,
+      "y_max": 4500
+    },
+    "separation_m": {
+      "horizontal": 150,
+      "vertical": 25
+    },
+    "sea_state": 3,
+    "by_kind": {
+      "UAV": {
+        "max_speed_mps": 25,
+        "z_min_m": 60,
+        "z_max_m": 300,
+        "energy_reserve_m": 6000,
+        "max_sea_state": 6
+      },
+      "USV": {
+        "max_speed_mps": 10,
+        "z_min_m": 0,
+        "z_max_m": 0,
+        "energy_reserve_m": 4000,
+        "max_sea_state": 4
+      }
+    }
+  }
+}

@@ -1,0 +1,354 @@
+{
+  "scenario_id": "TULPAR-DEMO-19",
+  "notes": [
+    "Sentetik akademik demo girdisi; ölçüm veya gerçek harekât verisi değildir.",
+    "Plan PDF'sinden (s. 3-7, 10): gruplar, pencere ve örnekleme, K2 köprü kesintisi, SATCOM gecikmesi ve kesintisi, yasak bölgenin zamanı ve USV-7'nin dönüş yolunu kesmesi.",
+    "Planda değeri olmayan demo varsayımları: koordinatlar, rotalar, hızlar, menzil, köprü uçları, hop gecikmesi, yasak bölgenin yeri ve boyutu, bütün lsc_limits değerleri.",
+    "Gateway'ler RSD Tablo 1.4'tendir; plan yalnız SUP-EP hattını adlandırır."
+  ],
+  "time": {
+    "window_ms": 5000,
+    "end_ms": 1805000,
+    "sample_period_ms": 1000,
+    "last_sample_ms": 1800000
+  },
+  "origin": {
+    "lat_deg": 40.75,
+    "lon_deg": 27.6
+  },
+  "platforms": [
+    {
+      "id": "UAV-1",
+      "kind": "UAV",
+      "group": "A",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [-8600, -4200, 120],
+        [-3400, -4200, 120],
+        [-3400, -2400, 120],
+        [-8600, -2400, 120]
+      ]
+    },
+    {
+      "id": "UAV-2",
+      "kind": "UAV",
+      "group": "A",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [-8600, -2100, 150],
+        [-3400, -2100, 150],
+        [-3400, -300, 150],
+        [-8600, -300, 150]
+      ]
+    },
+    {
+      "id": "UAV-3",
+      "kind": "UAV",
+      "group": "A",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [-8600, 0, 180],
+        [-3400, 0, 180],
+        [-3400, 1800, 180],
+        [-8600, 1800, 180]
+      ]
+    },
+    {
+      "id": "UAV-4",
+      "kind": "UAV",
+      "group": "A",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [-8600, 2100, 210],
+        [-3400, 2100, 210],
+        [-3400, 3900, 210],
+        [-8600, 3900, 210]
+      ]
+    },
+    {
+      "id": "USV-1",
+      "kind": "USV",
+      "group": "A",
+      "speed_mps": 4,
+      "endurance_m": 40000,
+      "route_m": [
+        [-8600, -1500, 0],
+        [-6100, -1500, 0],
+        [-6100, 1500, 0],
+        [-8600, 1500, 0]
+      ]
+    },
+    {
+      "id": "USV-2",
+      "kind": "USV",
+      "group": "A",
+      "speed_mps": 4,
+      "endurance_m": 40000,
+      "route_m": [
+        [-5900, -1500, 0],
+        [-3400, -1500, 0],
+        [-3400, 1500, 0],
+        [-5900, 1500, 0]
+      ]
+    },
+    {
+      "id": "UAV-5",
+      "kind": "UAV",
+      "group": "B",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [-2600, -4200, 120],
+        [2600, -4200, 120],
+        [2600, -2400, 120],
+        [-2600, -2400, 120]
+      ]
+    },
+    {
+      "id": "UAV-6",
+      "kind": "UAV",
+      "group": "B",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [-2600, -2100, 150],
+        [2600, -2100, 150],
+        [2600, -300, 150],
+        [-2600, -300, 150]
+      ]
+    },
+    {
+      "id": "UAV-7",
+      "kind": "UAV",
+      "group": "B",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [-2600, 0, 180],
+        [2600, 0, 180],
+        [2600, 1800, 180],
+        [-2600, 1800, 180]
+      ]
+    },
+    {
+      "id": "UAV-8",
+      "kind": "UAV",
+      "group": "B",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [-2600, 2100, 210],
+        [2600, 2100, 210],
+        [2600, 3900, 210],
+        [-2600, 3900, 210]
+      ]
+    },
+    {
+      "id": "USV-3",
+      "kind": "USV",
+      "group": "B",
+      "speed_mps": 4,
+      "endurance_m": 40000,
+      "route_m": [
+        [-2600, -1500, 0],
+        [-1000, -1500, 0],
+        [-1000, 1500, 0],
+        [-2600, 1500, 0]
+      ]
+    },
+    {
+      "id": "USV-4",
+      "kind": "USV",
+      "group": "B",
+      "speed_mps": 4,
+      "endurance_m": 40000,
+      "route_m": [
+        [-800, -1500, 0],
+        [800, -1500, 0],
+        [800, 1500, 0],
+        [-800, 1500, 0]
+      ]
+    },
+    {
+      "id": "USV-5",
+      "kind": "USV",
+      "group": "B",
+      "speed_mps": 4,
+      "endurance_m": 40000,
+      "route_m": [
+        [1000, -1500, 0],
+        [2600, -1500, 0],
+        [2600, 1500, 0],
+        [1000, 1500, 0]
+      ]
+    },
+    {
+      "id": "UAV-9",
+      "kind": "UAV",
+      "group": "C",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [3400, -4200, 120],
+        [8600, -4200, 120],
+        [8600, -2400, 120],
+        [3400, -2400, 120]
+      ]
+    },
+    {
+      "id": "UAV-10",
+      "kind": "UAV",
+      "group": "C",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [3400, -2100, 150],
+        [8600, -2100, 150],
+        [8600, -300, 150],
+        [3400, -300, 150]
+      ]
+    },
+    {
+      "id": "UAV-11",
+      "kind": "UAV",
+      "group": "C",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [3400, 0, 180],
+        [8600, 0, 180],
+        [8600, 1800, 180],
+        [3400, 1800, 180]
+      ]
+    },
+    {
+      "id": "UAV-12",
+      "kind": "UAV",
+      "group": "C",
+      "speed_mps": 18,
+      "endurance_m": 60000,
+      "route_m": [
+        [3400, 2100, 210],
+        [8600, 2100, 210],
+        [8600, 3900, 210],
+        [3400, 3900, 210]
+      ]
+    },
+    {
+      "id": "USV-6",
+      "kind": "USV",
+      "group": "C",
+      "speed_mps": 4,
+      "endurance_m": 40000,
+      "route_m": [
+        [3400, -1500, 0],
+        [5900, -1500, 0],
+        [5900, 1500, 0],
+        [3400, 1500, 0]
+      ]
+    },
+    {
+      "id": "USV-7",
+      "kind": "USV",
+      "group": "C",
+      "speed_mps": 4,
+      "endurance_m": 40000,
+      "route_m": [
+        [6100, -1500, 0],
+        [8600, -1500, 0],
+        [8600, 1500, 0],
+        [6100, 1500, 0]
+      ]
+    }
+  ],
+  "mesh": {
+    "intra_group": "full",
+    "inter_group_links": [
+      ["UAV-4", "UAV-5"],
+      ["USV-2", "USV-3"],
+      ["UAV-4", "UAV-9"],
+      ["USV-2", "USV-6"],
+      ["UAV-8", "UAV-9"],
+      ["USV-5", "USV-6"]
+    ],
+    "hop_latency_ms": 40,
+    "events": [
+      {
+        "t_ms": 840000,
+        "state": "down",
+        "links": [
+          ["UAV-4", "UAV-9"],
+          ["USV-2", "USV-6"],
+          ["UAV-8", "UAV-9"],
+          ["USV-5", "USV-6"]
+        ]
+      },
+      {
+        "t_ms": 1020000,
+        "state": "up",
+        "links": [
+          ["UAV-4", "UAV-9"],
+          ["USV-2", "USV-6"],
+          ["UAV-8", "UAV-9"],
+          ["USV-5", "USV-6"]
+        ]
+      }
+    ]
+  },
+  "satcom": {
+    "endpoint": "SUP-EP",
+    "one_way_delay_ms": 270,
+    "gateways": ["USV-1", "USV-3", "USV-6"],
+    "outages": [
+      {
+        "gateways": ["USV-1", "USV-3", "USV-6"],
+        "start_ms": 1502500,
+        "end_ms": 1562500
+      }
+    ]
+  },
+  "no_go_zones": [
+    {
+      "id": "NGZ-1",
+      "x_m": 6850,
+      "y_m": 0,
+      "radius_m": 400,
+      "ceiling_m": 50,
+      "start_ms": 1620000,
+      "end_ms": 1660000
+    }
+  ],
+  "lsc_limits": {
+    "geofence_m": {
+      "x_min": -9000,
+      "x_max": 9000,
+      "y_min": -4500,
+      "y_max": 4500
+    },
+    "separation_m": {
+      "horizontal": 150,
+      "vertical": 25
+    },
+    "sea_state": 3,
+    "by_kind": {
+      "UAV": {
+        "max_speed_mps": 25,
+        "z_min_m": 60,
+        "z_max_m": 300,
+        "energy_reserve_m": 6000,
+        "max_sea_state": 6
+      },
+      "USV": {
+        "max_speed_mps": 10,
+        "z_min_m": 0,
+        "z_max_m": 0,
+        "energy_reserve_m": 4000,
+        "max_sea_state": 4
+      }
+    }
+  }
+}
