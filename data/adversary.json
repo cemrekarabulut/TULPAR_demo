@@ -20,5 +20,15 @@
     "modality": "IR",
     "profile": "IR-Y",
     "commonCause": null
+  },
+  {
+    "obsId": "OBS-0027",
+    "t": 184000,
+    "observer": "UAV-3",
+    "sender": "UAV-11",
+    "signedBy": "UAV-11",
+    "claim": "BG-2-UAV-3",
+    "value": "D",
+    "commonCause": null
   }
 ]

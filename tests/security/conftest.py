@@ -18,7 +18,9 @@ def policy():
 
 @pytest.fixture
 def contradictory():
-    return json.loads((DATA / "adversary.json").read_text(encoding="utf-8"))
+    """F3 çifti. adversary.json'daki sahte imzalı kayıt (signedBy) WP04'te reddedilir, WP01'e ulaşmaz."""
+    rows = json.loads((DATA / "adversary.json").read_text(encoding="utf-8"))
+    return [row for row in rows if "signedBy" not in row]
 
 
 def reports(t, claim, **outcomes):

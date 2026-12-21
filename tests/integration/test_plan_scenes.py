@@ -105,6 +105,25 @@ def test_1705_group_c_pulls_the_f3_pair_and_quarantines_uav11_late(events):
     assert {(e["payload"]["old"], e["payload"]["new"]) for e in late} == {("Trusted", "Quarantined")}
 
 
+def test_t05_forged_signature_is_rejected_everywhere_and_makes_no_f3(events):
+    """T05'in ikinci yarısı: bozuk imzalı tek kayıt yalnız reddedilir, karantina oluşturmaz.
+
+    adversary.json'da UAV-11, UAV-3 adına kendi anahtarıyla imzalı bir kayıt gönderir (signedBy).
+    Kayıt gerçek OBS-0027 ile aynı obsId'yi, farklı değeri taşır: kabul edilseydi UAV-3 için F3
+    doğardı. Her alıcı reddeder; gerçek kayıt etkilenmez; UAV-3 hiçbir gözlemcide Trusted kalır.
+    """
+    rejected = [e for e in events["RecordRejected"] if e["payload"]["obs_id"] == "OBS-0027"]
+    assert sorted(e["observer"] for e in rejected) == sorted(A | B | C)
+    assert {(e["t"], e["subject"], e["payload"]["reason"]) for e in rejected} == {
+        (185_000, "UAV-3", "bad-signature")}
+    assert len(events["RecordRejected"]) == len(rejected)  # başka reddedilen kayıt yok
+    accepted = [e["observer"] for e in events["RecordAccepted"] if e["payload"]["obs_id"] == "OBS-0027"]
+    assert sorted(accepted) == sorted(A | B | C)  # gerçek kayıt her alıcıda bir kez
+    assert not [e for e in events["TrustState"] if e["subject"] == "UAV-3"]
+    assert not [e for e in events["HistoryCorrection"]
+                if e["subject"] == "UAV-3" and e["payload"]["kind"] == "trust"]
+
+
 def test_1300_c2_confirmed_in_a_and_b(events):
     assert set(_llr(events, "C2", A | B, 840_000).values()) == {(8832, "Confirmed", 8832, 0)}
 

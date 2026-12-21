@@ -14,7 +14,7 @@ C++ ve ns-3 entegrasyonu ayrı bir çalışma.
 | `engine/security/policy.py`, `fusion.py` | Politika doğrulama, katkı, kök seçimi ve sınıflandırma |
 | `engine/security/findings.py`, `states.py` | F1, F3, kanal geçişleri ve platform güveni |
 | `engine/security/reassessment.py` | Geçmiş kararların yeniden değerlendirilmesi |
-| `data/policy.json`, `data/adversary.json` | Yapılandırma ve iki sentetik kaynak olayı |
+| `data/policy.json`, `data/adversary.json` | Yapılandırma, F3 çifti ve UAV-3 adına sahte imzalı bir kayıt (WP04'te reddedilir, WP01'e ulaşmaz) |
 | `tests/security/conftest.py`, `test_fusion.py`, `test_findings.py`, `test_reassessment.py` | Yerel kayıt örnekleri ve birim testleri |
 | `tests/security/wp02_contract.py` | WP02 ile ayrıca çalıştırılan uyum testleri |
 | `engine/security/TESLIM.md` | Bu teslim notu |

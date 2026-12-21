@@ -62,11 +62,13 @@ Linux, Python 3.12, pytest 9.1.1, liboqs 0.17.0.
 
 ## Diğer paketlerden beklenenler
 
-| Kişi | Gereken |
+Üçü de entegrasyon dalında çözüldü:
+
+| Konu | Durum |
 | --- | --- |
-| Çağlar | `engine/sim/ports.py` içindeki `load_modules`, `SetupError`'ı eksik modül gibi karşılamalı (9 satırlık ek; `test_runner_treats_setup_error_as_missing_module` denetler). `engine/__main__.py` run sırasında çıkan `SetupError`'ı `HATA:` olarak göstermeli. İsteğe bağlı: `run()` başında `engine.evidence.reset()`. Ayrıca `test_out_must_be_a_folder` Linux'ta `NotADirectoryError` alıyor |
-| Cemre | Gözlemlerdeki `profile` ve `modality`, `policy.json` içindeki o gözlemcinin profiliyle aynı olmalı ya da yazılmamalı. Şu an 82 uyumsuzluk var (ör. IR sensörlü UAV-3 için `EO`, `RADAR`/`Radar` farkı); WP01 bunları reddettiği için gerçek run durur. `test_record_sensor_fields_match_policy` listeyi verir. Kartlardaki `signers` alanı ve operatör listesi sözleşmeyle uyumlu |
-| Berra | T05'in gerçek run'da görünmesi için `adversary.json`'a `signedBy` alanlı bir sahte kayıt (isteğe bağlı) |
+| `SetupError` ve run başında kanıt deposu | `load_modules` `SetupError`'ı eksik modül sayar; CLI `HATA:` satırı ve 2 çıkış koduyla durur; `run()` başında `engine.evidence.reset()` çağrılır; girdi okunurken çıkan `OSError` de `HATA:` olur |
+| WP03 sensör alanları | Gözlemlerde `profile` ve `modality` yazılmaz; WP01 bunları `policy.json`'dan alır. Uyumsuzluk sayısı 0 |
+| T05'in gerçek run'da görünmesi | `adversary.json`'da UAV-11, UAV-3 adına kendi anahtarıyla imzalı `OBS-0027` kaydını gönderir (`signedBy`). 19 alıcının hepsi `RecordRejected` (`bad-signature`) yazar, UAV-3 Trusted kalır (`test_t05_forged_signature_is_rejected_everywhere_and_makes_no_f3`) |
 
 ## Bilinen eksikler
 
