@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -21,7 +22,8 @@ def _events(*, samples=1, run_id="RUN-A", value="D"):
         add(n * 1000, "PlatformSample", {k: 0 for k in REQUIRED_PAYLOAD["PlatformSample"]}, subject="UAV-1")
     add(5000, "RecordAccepted", {"record_id": "r1", "obs_id": "O1", "window": 0, "via": "push"},
         "USV-3", "UAV-1")
-    add(5000, "ClaimClass", {"window": 1, "old": None, "new": "Reported", "llr": 0, "thresholds": {},
+    add(5000, "ClaimClass", {"window": 1, "old": None, "new": "Reported", "llr": 0,
+                             "thresholds": {"corroborated": 4000, "confirmed": 7000, "refuted": -7000},
                              "reason": "test", "claim": "C1", "value": value}, "USV-3", "C1")
     add(10_000, "RunEnd", {"run_id": run_id, "scenario_id": "S", "status": "COMPLETE", "missing": [],
                            "windows": 2, "undelivered_commands": [], "undelivered_records": []})
@@ -49,7 +51,12 @@ def test_writes_manifest_and_digest(tmp_path):
     assert manifest["decision_digest"]["events"] == 2
     assert manifest["events"]["by_type"] == {"ClaimClass": 1, "PlatformSample": 1, "RecordAccepted": 1,
                                              "RunEnd": 1}
-    assert manifest["inputs"][0]["name"] == "scenario.json" and len(manifest["inputs"][0]["sha256"]) == 64
+    # --basetemp can point inside the repo. Only external input paths lose their directory.
+    root = Path(__file__).resolve().parents[2]
+    data = tmp_path.resolve() / "scenario.json"
+    expected = data.relative_to(root).as_posix() if data.is_relative_to(root) else data.name
+    assert manifest["inputs"][0]["name"] == expected
+    assert len(manifest["inputs"][0]["sha256"]) == 64
     assert set(manifest["engine"]) == {"commit", "dirty"}
     assert str(tmp_path) not in (out / MANIFEST_NAME).read_text(encoding="utf-8")
 

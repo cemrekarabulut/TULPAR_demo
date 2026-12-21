@@ -10,18 +10,20 @@
 </head>
 <body>
   <header class="top">
-    <h1>Replay görüntüleyici</h1>
-    <p class="note">Çevrimdışı ve salt okunur. Tamamlanmış bir replay JSONL dosyasını gösterir; hesaplama veya kontrol yapmaz. Bütün kartlar aynı yüklenmiş dosyadan beslenir.</p>
+    <h1>TULPAR <span> / Olay analizi</span></h1><span class="offline">● Çevrimdışı</span>
   </header>
 
   <section class="controls" aria-label="Dosya seçimi">
     <label class="file">
       <span>Replay dosyası</span>
+      <span id="current-file">Replay seç…</span>
       <input id="file-input" type="file" accept=".jsonl,.json,.txt,application/x-ndjson">
     </label>
-    <label class="file" title="Koşu klasörlerindeki manifest.json dosyaları (ör. out/a ve out/b); birden çok seçilebilir">
-      <span>Manifest(ler), Koşu A = B için</span>
-      <input id="manifest-input" type="file" accept=".json,application/json" multiple>
+    <label class="file"><span>Koşu A · özet veya manifest</span>
+      <input id="manifest-input" type="file" accept=".txt,.json" multiple>
+    </label>
+    <label class="file"><span>Koşu B · özet veya manifest</span>
+      <input id="manifest-b" type="file" accept=".txt,.json">
     </label>
   </section>
 
@@ -45,21 +47,42 @@
       <span id="cursor-label" class="cursor-label"></span>
     </div>
     <div class="timeline-row">
-      <span class="muted">Plan yer imleri (SIMDIS ile ortak):</span>
+      <span class="muted">Yer imleri</span>
       <ul id="plan-bookmarks" class="bookmarks" aria-label="Plan yer imleri"></ul>
-    </div>
-    <div class="timeline-row">
       <button id="bookmark-add" type="button">Yer imi ekle</button>
       <ul id="bookmark-list" class="bookmarks" aria-label="Manuel yer imleri"></ul>
-      <span class="muted">Manuel yer imleri yalnız bu sayfa açıkken tutulur.</span>
+
     </div>
   </section>
 
   <div class="cards">
     <section class="card" aria-labelledby="topology-title">
-      <h2 id="topology-title">Topoloji</h2>
+      <div class="card-head"><h2 id="topology-title">Topoloji</h2>
+        <label>Gözlemci <select id="local-observer"></select></label>
+      </div>
       <div id="topology" class="topology"></div>
       <div id="topology-legend" class="legend"></div>
+    </section>
+    <section class="card" aria-labelledby="llr-title">
+      <div class="card-head"><h2 id="llr-title">İddia ve LLR</h2>
+        <select id="claim-select" aria-label="İddia"></select>
+      </div>
+      <p id="llr-empty" class="muted">Bu gözlemci ve zaman için LLR kaydı yok.</p>
+      <div id="llr-content" hidden>
+        <div class="result"><strong id="llr-value"></strong><span id="claim-class"></span><span id="correction"></span></div>
+        <div id="llr-axis"></div>
+        <div id="thresholds" class="muted"></div>
+        <h3>Kök katkıları</h3>
+        <ul id="contributions"></ul>
+      </div>
+      <h3>Kanal durumu</h3>
+      <div id="channel-list"></div>
+    </section>
+    <section class="card" aria-labelledby="matrix-title">
+      <div class="card-head"><h2 id="matrix-title">Yerel güven</h2><span id="matrix-size"></span></div>
+      <div id="trust-legend" class="legend"></div>
+      <div class="matrix-wrap"><table id="trust-matrix" aria-label="Satır gözlemci, sütun özne"></table></div>
+      <p class="muted">Satırdan gözlemci seçin. Sütunlar değerlendirilen platformları gösterir.</p>
     </section>
     <section class="card" aria-labelledby="commands-title">
       <h2 id="commands-title">Komut şeridi</h2>
@@ -75,12 +98,8 @@
           </thead>
           <tbody id="command-rows"></tbody>
         </table>
-        <p class="muted">Teslim sütunu simülasyon olaylarından, doğrulama sütunu WP04'ün <code>CommandVerified</code>/<code>CommandRejected</code> sonuçlarından gelir; panel imzayı yeniden doğrulamaz. Uygulama sütunu <code>CommandApplied</code> yükü sözleşmede dondurulunca dolacak. Komutlar önceden tanımlı senaryo girdileridir (scripted_demo).</p>
+        <p class="muted">Teslim, doğrulama ve uygulama ayrı olaylardır. Çizgi, bu ana kadar olay kaydedilmediğini gösterir.</p>
       </div>
-    </section>
-    <section class="card pending-cards" aria-labelledby="pending-title">
-      <h2 id="pending-title">Henüz gösterilmeyen kartlar</h2>
-      <p class="muted">19×19 yerel güven matrisi, LLR grafiği ve durum halkaları: <code>LlrUpdate</code>, <code>TrustState</code>, <code>ClaimClass</code> yükleri ve durum adları ortak sözleşmede dondurulmadı (v0.2 açık karar 1–2). Panel bu değerleri tahmin etmez veya hesaplamaz; olaylar aşağıdaki listede ham hâliyle görünür.</p>
     </section>
   </div>
 
@@ -107,7 +126,7 @@
 
     <table class="events">
       <thead>
-        <tr><th>seq</th><th>t (dd:ss.ms)</th><th>type</th><th>observer</th><th>subject</th><th>payload</th></tr>
+        <tr><th>seq</th><th>t (dd:ss.ms)</th><th>type</th><th>observer</th><th>subject</th><th>Kayıt / özet</th><th>payload</th></tr>
       </thead>
       <tbody id="event-rows"></tbody>
     </table>
@@ -123,6 +142,7 @@
   <script src="state.js"></script>
   <script src="event_log.js"></script>
   <script src="timeline.js"></script>
+  <script src="decisions.js"></script>
   <script src="topology.js"></script>
   <script src="commands.js"></script>
   <script src="runs.js"></script>

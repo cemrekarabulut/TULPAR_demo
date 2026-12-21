@@ -60,6 +60,9 @@
     slider.min = String(b[0]);
     slider.max = String(b[1]);
     slider.value = String(state.cursor);
+    $("plan-bookmarks").querySelectorAll("button").forEach((btn, i) => {
+      btn.setAttribute("aria-current", String(PLAN_BOOKMARKS[i].t === state.cursor));
+    });
     var window_ = Math.floor(state.cursor / STEP_MS);
     var shown = Panel.events().length ? global.TulparReplay.indexAt(Panel.events(), state.cursor) : 0;
     var r = state.result;
@@ -126,10 +129,9 @@
       Panel.set({ bookmarks: s.bookmarks.concat([s.cursor]).sort(function (a, b) { return a - b; }) });
     });
     Panel.on(function (state, changed) {
-      if (changed.result) renderRunBar(state);
+      if (changed.result) { renderRunBar(state); renderPlanBookmarks(); }
       if (changed.result || changed.cursor) renderCursor(state);
       if (changed.result || changed.bookmarks) renderBookmarks(state);
-      if (changed.result) renderPlanBookmarks();
     });
     renderPlanBookmarks();
     renderRunBar(Panel.get());

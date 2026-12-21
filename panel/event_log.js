@@ -3,7 +3,7 @@
  * Yalnız ayrıştırılmış replay'i gösterir: süzme ve sayfalama görüntü durumudur, olay değiştirilmez.
  * Gözlemci süzgeci yalnız o gözlemcinin olaylarını gösterir; bir gözlemcinin sonucu başka satırlara
  * kopyalanmaz. Ağ isteği, canlı bağlantı veya komut gönderme yoktur.
- * İmza rozeti WP04'ün (sözleşme v0.2) sonuç olaylarından gelir: RecordAccepted/RecordRejected
+ * İmza rozeti WP04'ün (sözleşme v0.3) sonuç olaylarından gelir: RecordAccepted/RecordRejected
  * (record_id, reason) ve CommandVerified/CommandRejected (signers, reason). Panel imzayı yeniden
  * doğrulamaz; kayıt yalnız ML-DSA-87 doğrulamasından geçtikten sonra depoya kabul edilir.
  */
@@ -129,6 +129,8 @@
         typeCell(e),
         cell(e.observer === null ? "—" : e.observer),
         cell(e.subject === null ? "—" : e.subject),
+        cell((e.type === "RecordAccepted" || e.type === "RecordRejected") ? shortId(e.payload.record_id) :
+          e.type === "DigestMismatch" ? shortId(e.payload.peer_digest) : "—", "num"),
         cell(JSON.stringify(e.payload), "payload")
       );
       var toggle = function () { view.open = open ? null : e.seq; render(); };
@@ -140,7 +142,7 @@
         var detail = doc.createElement("tr");
         detail.className = "raw";
         var td = doc.createElement("td");
-        td.colSpan = 6;
+        td.colSpan = 7;
         var pre = doc.createElement("pre");
         pre.textContent = JSON.stringify(e, null, 2);
         td.appendChild(pre);
@@ -174,14 +176,18 @@
     applyFilter();
   }
 
+  let readSerial = 0;
   function onFileChosen(file) {
     if (!file) return;
+    const serial = ++readSerial;
     var reader = new FileReader();
     reader.onload = function () {
+      if (serial !== readSerial) return;
       // Baytlar katı UTF-8 ile çözülür; readAsText bozuk baytları sessizce U+FFFD yapardı.
       showResult(global.TulparReplay.parseBytes(reader.result, file.name));
     };
     reader.onerror = function () {
+      if (serial !== readSerial) return;
       showResult({ ok: false, sourceName: file.name, testOnly: false, events: [], runEnd: null,
                    problems: ["dosya okunamadı (" + (reader.error && reader.error.name) + ")"] });
     };

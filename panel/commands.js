@@ -1,14 +1,4 @@
-/*
- * Komut şeridi (WP05, Berkan): komut × alıcı tablosu ve SATCOM kesinti bandı (demo planı s. 7).
- * Yalnız sözleşmede dondurulmuş yükler okunur: CommandIssued (command_id, recipients, source),
- * alıcı bazlı CommandDelivered (observer = alıcı; command_id, gateway), SatcomState (state) ve
- * RunEnd.undelivered_commands. "Ulaşmadı" bilgisi koşu sonunda bilinir; imleç koşu sonuna gelmeden
- * gösterilmez. Doğrulama hücresi WP04'ün (engine.crypto, sözleşme v0.2) alıcı bazlı olaylarını okur:
- * CommandVerified (command_id, signers) ve CommandRejected (command_id, reason, signers); panel
- * imzayı yeniden doğrulamaz, yalnız sonucu gösterir. Uygulama hücresi boş kalır: CommandApplied ve
- * TaskStatus yükleri sözleşmede henüz dondurulmadı, panel bunları tahmin etmez. Komutlar önceden
- * tanımlı senaryo girdileridir (scripted_demo), canlı insan kararı değildir.
- */
+/* v0.3 · Teslim, imza denetimi ve uygulama her alıcı için ayrı okunur. */
 (function (global) {
   "use strict";
 
@@ -40,19 +30,22 @@
   }
 
   function build(events, runEnd) {
-    var commands = {}, order = [], hasChecks = false;
+    var commands = Object.create(null), order = [], hasChecks = false;
     events.forEach(function (e) {
       var p = e.payload;
       if (e.type === "CommandIssued" && typeof p.command_id === "string") {
         if (!commands[p.command_id]) order.push(p.command_id);
         commands[p.command_id] = { id: p.command_id, t: e.t, source: String(p.source),
-          recipients: Array.isArray(p.recipients) ? p.recipients.map(String) : [], deliveries: {}, checks: {} };
+          recipients: Array.isArray(p.recipients) ? p.recipients.map(String) : [], deliveries: Object.create(null), checks: Object.create(null), applied: Object.create(null) };
       }
     });
     events.forEach(function (e) {
       var p = e.payload;
       if (e.type === "CommandDelivered" && commands[p.command_id] && e.observer !== null) {
         commands[p.command_id].deliveries[e.observer] = { t: e.t, gateway: p.gateway };
+      }
+      if (e.type === "CommandApplied" && commands[p.command_id]) {
+        commands[p.command_id].applied[p.recipient] = { t: e.t, stage: p.stage, action: p.action };
       }
       if ((e.type === "CommandVerified" || e.type === "CommandRejected") && commands[p.command_id] && e.observer !== null) {
         hasChecks = true;
@@ -117,14 +110,14 @@
         if (c.t > t) tr.className = "future";
         if (state.observer === r) tr.className += " selected";
         if (i === 0) {
-          var head = td(c.id + " · " + Panel.formatTime(c.t) + (c.t > t ? " · henüz verilmedi" : ""), "command-id",
+          var head = td(c.id + "\n" + Panel.formatTime(c.t).slice(0, 5) + (c.t > t ? "\nPlanlı" : ""), "command-id",
             "kaynak " + c.source + (c.source === "scripted_demo" ? " (önceden tanımlı senaryo komutu)" : ""));
           head.rowSpan = c.recipients.length;
           tr.appendChild(head);
         }
         var d = c.deliveries[r], delivery;
         if (c.t > t) delivery = td("—", "cell pending");
-        else if (d && d.t <= t) delivery = td("✓ " + Panel.formatTime(d.t) + " · " + d.gateway, "cell delivered");
+        else if (d && d.t <= t) delivery = td(Panel.formatTime(d.t), "cell delivered", "Ağ geçidi · " + d.gateway);
         else if (atEnd && index.undelivered[c.id + "->" + r]) delivery = td("ulaşmadı", "cell undelivered");
         else delivery = td("yolda", "cell pending");
         var check = c.checks[r], verification;
@@ -132,12 +125,16 @@
           var who = check.signers.length ? check.signers.join("+") : "imzacı yok";
           verification = check.ok
             ? td("✓ " + who, "cell verified", "ML-DSA-87 ile iki operatör imzası doğrulandı · " + Panel.formatTime(check.t))
-            : td("✗ " + check.reason, "cell rejected", "reddedildi · imzacılar: " + who + " · " + Panel.formatTime(check.t));
+            : td("REJECTED\n" + check.reason, "cell rejected", "reddedildi · imzacılar: " + who + " · " + Panel.formatTime(check.t));
           if (!check.ok) tr.className += " rejected";
         } else if (!index.hasChecks) verification = td("veri yok", "cell awaiting", "bu replay'de CommandVerified/CommandRejected yok");
         else if (d && d.t <= t) verification = td("bekleniyor", "cell pending", "teslim edildi; doğrulama pencere sonunda");
         else verification = td("—", "cell pending");
-        tr.append(td(r), delivery, verification, td("bekleniyor", "cell awaiting", "CommandApplied yükü sözleşmede dondurulmadı"));
+        var app = c.applied[r];
+        var action = app && app.t <= t
+          ? td(app.action + " · " + app.stage, "cell applied", Panel.formatTime(app.t))
+          : td("—", "cell pending");
+        tr.append(td(r), delivery, verification, action);
         body.appendChild(tr);
       });
     });

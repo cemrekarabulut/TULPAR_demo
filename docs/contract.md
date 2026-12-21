@@ -2,7 +2,7 @@
 
 v0.2, WP02 runner'ının ve WP01 güvenlik paketinin kullandığı arayüzü yazılı hâle getirmişti. v0.3, v0.2'nin açık kararlarını kapatır ve bütün olay yüklerini dondurur ([Kararlar](#kararlar-v03)). Kod karşılığı [`engine/types.py`](../engine/types.py), [`engine/contracts.py`](../engine/contracts.py) ve [`schemas/`](../schemas/), testi [`tests/integration/test_shared_contract.py`](../tests/integration/test_shared_contract.py).
 
-Değişiklik kuralı: üretici, tüketici, şema ve testler aynı değişiklikte birlikte güncellenir. Demo artık tek sahiplidir (Çağlar); sözleşme ve şema değişikliği onun onayını ister. Aşağıdaki tablolardaki kişi adları paketin ilk yazarını gösterir.
+Değişiklik kuralı: üretici, tüketici, şema ve testler aynı değişiklikte birlikte güncellenir. Demo artık tek sahiplidir (Çağlar); sözleşme ve şema değişikliği onun onayını ister. İlk yazarlar Git geçmişinde kayıtlıdır.
 
 ## Pencere akışı
 
@@ -19,20 +19,20 @@ Run sonunda bir kez `write_audit` çağrılır. Pencere 5000 ms'dir; sınırdaki
 
 Her paket işlevlerini paket düzeyinde sunar (ör. `from engine.crypto import verify_record`).
 
-| Paket (sahip) | İşlev | Sonuç alanları ve okuyan |
+| Paket | İşlev | Sonuç alanları ve okuyan |
 | --- | --- | --- |
-| `engine.crypto` (Özgür) | `load_key_context(keys_dir)` | anahtar bağlamı; yalnız diğer crypto çağrılarına verilir. Hazırlık eksikse `SetupError` |
+| `engine.crypto` | `load_key_context(keys_dir)` | anahtar bağlamı; yalnız diğer crypto çağrılarına verilir. Hazırlık eksikse `SetupError` |
 | | `verify_record(record, key_context)` | `VerificationResult`: `valid`, `events` (runner); `record_id` (WP01). `events` yalnız geçersiz kayıtta `RecordRejected` içerir |
 | | `verify_command(card, key_context)` | `VerificationResult`: `valid`, `events` (runner); `command_id`, `signers` (WP03 için). `events` tam olarak bir `CommandVerified` veya `CommandRejected` içerir |
-| `engine.evidence` (Özgür) | `ingest(observer, pairs)` | `EvidenceDelta`: `affected_windows`, `events` (runner) |
+| `engine.evidence` | `ingest(observer, pairs)` | `EvidenceDelta`: `affected_windows`, `events` (runner) |
 | | `snapshot(observer, window)` | `EvidenceSnapshot`: `digest`, `records` (runner); `observer`, `window`, `records` (WP01) |
 | | `reconcile(observer, peer, peer_digest, pairs)` | `EvidenceDelta`: `affected_windows`, `events` (runner). `DigestMismatch` ve `PullDone` olaylarının `subject` alanı `peer`'dir (v0.3) |
-| `engine.security` (Berra) | `assess_observation(snapshot, prior_state, policy)` | `state`, `events` (runner) |
+| `engine.security` | `assess_observation(snapshot, prior_state, policy)` | `state`, `events` (runner) |
 | | `assess_security(snapshot, observation, prior_state, policy)` | `state`, `events` (runner) |
 | | `reassess(snapshot, affected_windows, prior_history, policy)` | `observation_state`, `security_state`, `events` (runner) |
-| `engine.mission` (Cemre) | `evaluate_mission(context, commands, prior_task_state)` | `state`, `lsc_requests`, `events` (runner) |
+| `engine.mission` | `evaluate_mission(context, commands, prior_task_state)` | `state`, `lsc_requests`, `events` (runner) |
 | | `apply_lsc_result(task_state, lsc_result)` | `state`, boş `lsc_requests`, `events` (runner) |
-| `engine.audit` (Özgür) | `write_audit(events, input_files, metadata, out_dir)` | `AuditResult`. Runner yalnız `manifest.json` ve `decision_digest.txt`'yi yayımlar |
+| `engine.audit` | `write_audit(events, input_files, metadata, out_dir)` | `AuditResult`. Runner yalnız `manifest.json` ve `decision_digest.txt`'yi yayımlar |
 
 - `pairs`, `(kayıt gövdesi, VerificationResult)` çiftleridir. `snapshot().records` aynı çiftleri, gövde içeriği değişmeden döndürür.
 - `affected_windows`, eklenen kayıtların kendi zamanından (`t`) hesaplanan pencerelerdir, varış zamanından değil; aynı kaydın ikinci kopyası pencere üretmez.
@@ -76,6 +76,12 @@ Replay satırı `{seq, t, type, observer, subject, payload}` biçimindedir ([şe
 
 Durum adları sabittir (`PAYLOAD_VALUES`): güven `Trusted`, `Watch`, `Restricted`, `Quarantined`; kanal `Normal`, `Flagged`, `Limited`; iddia sınıfı `Reported`, `Corroborated`, `Confirmed`, `Refuted`, `Contested`, `Retracted`, `Unknown`. Sim türlerinin alanları v0.1'deki gibidir.
 
+### Görüntüleyicinin okuduğu iç alanlar
+
+v0.3 karar 9 kapsamında `LlrUpdate` ve `ClaimClass` sayısal `llr` ile `thresholds.{corroborated,confirmed,refuted}` taşır. `contributions[]` öğesindeki `root` ve `records` metin dizileri, `llr` tamsayı, `modality` metin veya null olur. `HistoryCorrection.kind=claim` için `old` ve `new` bir iddia yoksa null, varsa en az `llr`, `class` ve `contributions` içeren özetlerdir. Kanal düzeltmesinde `channel` bulunur. Panel geç kanıtı olayın `t` anında gösterir. Önceki ana dönünce eski kayıt görünür. Şema, Python denetimi ve [iç alan testleri](../tests/integration/test_payload_details.py) aynı biçimi kullanır.
+
+`RunEnd.run_id` her iki görüntüleyicide kaynak kimliktir. A/B rozeti audit dosyalarının değerlerini karşılaştırır. Salt metin özetinde RunId ve durum bulunmadığı için panel onu ayrıca belirtir. SIMDIS için ara dosya ve görüntü komutları [WP05 rehberinde](../viewer/README.md) tanımlanır.
+
 ## Girdiler
 
 | Dosya | Sahip | Şema |
@@ -95,7 +101,7 @@ Girdi dosyaları kaynak olayları taşır, beklenen sonuçları taşımaz. Fazla
 - Kayıt kimliği, kanonik JSON'un (sıralı anahtar, boşluksuz, UTF-8, ondalık sayı yok) etki alanı ayrımlı SHA-256 özetinin ilk 128 bitidir. Aynı `obsId`'yi taşıyan iki farklı kayıt (F3) ayrı kimlik alır.
 - Saldırgan kaydı `signedBy` ile başka bir kimliğin anahtarıyla imzalanır ama kaynağı adına eklenir. Doğrulama `signedBy` alanını okumaz; imza gerçekten düşer (`bad-signature`).
 - Her komutu iki farklı operatör imzalamalıdır (plan T08). `signers` zorunludur ve yalnız operatörlerden oluşur. Tek imzalı kart (`insufficient-signers`), aynı operatörün iki kez yazıldığı kart (`duplicate-signer`), imzadan sonra içeriği değişmiş kart (`bad-signature`) ve platform ya da listede olmayan imzacı (`unknown-signer`) reddedilir. Komut imzaları `commandId` ile bulunur. Görev modülüne yalnız bu denetimden geçmiş kartlar gelir.
-- Girdi dosyası değişince `python tools/make_keys.py` yeniden çalıştırılır. İmzası bulunamayan kayıt ya da imza tablosunda olmayan `commandId` run'ı `KeyContextError` (`SetupError`) ile durdurur; imzalandıktan sonra değişen kart ise reddedilir.
+- İmzalanan kayıt veya kart değişince `python tools/make_keys.py` yeniden çalıştırılır. İmzası bulunamayan kayıt ya da imza tablosunda olmayan `commandId` run'ı `KeyContextError` (`SetupError`) ile durdurur; imzalandıktan sonra değişen kart ise reddedilir.
 
 ## Kararlar (v0.3)
 

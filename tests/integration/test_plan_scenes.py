@@ -169,3 +169,46 @@ def test_t13_samples_and_run_end(events):
         {p: 1801 for p in A | B | C})
     end = events["RunEnd"][-1]
     assert (end["t"], end["payload"]["status"]) == (1_805_000, "COMPLETE")
+    assert end["payload"]["undelivered_records"] == []
+    assert end["payload"]["undelivered_commands"] == []
+
+
+def test_k1_all_local_c1_classes_at_first_bookmark(events):
+    claims = _llr(events, "C1", A | B | C, 340_000)
+    assert claims.keys() == A | B | C
+    assert set(claims.values()) == {(-8832, "Refuted", 2944, -11776)}
+
+
+def test_k2_bridges_isolate_c_without_blocking_local_delivery(events):
+    closed = {e["subject"] for e in events["LinkChange"]
+              if e["t"] == 840_000 and e["payload"]["state"] == "down"}
+    opened = {e["subject"] for e in events["LinkChange"]
+              if e["t"] == 1_020_000 and e["payload"]["state"] == "up"}
+    assert len(closed) == 4 and closed == opened
+    delivered = [e for e in events["RecordAccepted"] if 840_000 <= e["t"] < 1_020_000]
+    assert {e["observer"] for e in delivered if e["subject"] == "USV-6"} == C
+    assert all((e["observer"] in C) == (e["subject"] in C) for e in delivered)
+
+
+def test_k2_peer_digests_match_pull_pairs(events):
+    def pairs(kind):
+        return Counter((e["t"], e["observer"], e["subject"]) for e in events[kind])
+    peers = pairs("DigestMismatch")
+    assert peers and peers == pairs("PullDone")
+    assert all(t == 1_025_000 and src and peer and src != peer for t, src, peer in peers)
+
+
+def test_k3_deferred_task_starts_after_resume(events):
+    task = [(e["t"], e["payload"]["status"], e["payload"]["command_id"])
+            for e in events["TaskStatus"] if e["subject"] == "UAV-6-next-task"]
+    assert task == [(1_410_000, "Deferred", "DP1"), (1_565_000, "Running", "DP3")]
+
+
+def test_k3_no_motion_until_lsc_acceptance(events):
+    positions = {e["t"]: (e["payload"]["x_cm"], e["payload"]["y_cm"])
+                 for e in events["PlatformSample"] if e["subject"] == "USV-7"}
+    checks = [e for e in events["LscDecision"] if e["subject"] == "USV-7"]
+    assert [(e["t"], e["payload"]["accepted"]) for e in checks] == [
+        (t, t == 1_660_000) for t in range(1_625_000, 1_660_001, 5_000)]
+    assert len({positions[t] for t in range(1_625_000, 1_660_001, 1000)}) == 1
+    assert positions[1_665_000] != positions[1_660_000]

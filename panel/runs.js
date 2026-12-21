@@ -1,6 +1,6 @@
 /*
  * Koşu A = Koşu B rozeti (WP05, Berkan; demo planı s. 8, kabul T01).
- * WP04'ün (engine.audit, sözleşme v0.2) her koşunun klasörüne yazdığı manifest.json dosyalarını
+ * WP04'ün (engine.audit, sözleşme v0.3) her koşunun klasörüne yazdığı manifest.json dosyalarını
  * salt okunur açar ve karar özetlerini (decision_digest.value) karşılaştırır. Panel özeti yeniden
  * hesaplamaz; replay'den ayrı bir girdi olduğu için RunId'nin yüklü replay ile aynı olduğu da
  * gösterilir. Ağ isteği veya dosya yazma yoktur.
@@ -12,7 +12,7 @@
   var DIGEST_RE = /^[0-9a-f]{64}$/;
   var doc = global.document;
   var Panel = global.TulparPanel;
-  var manifests = [];  // { name, runId, status, digest } veya { name, error }
+  const slots = [null, null], serial = [0, 0];
 
   function $(id) { return doc.getElementById(id); }
 
@@ -24,6 +24,7 @@
     } catch (err) {
       return { name: name, error: "dosya UTF-8 metin değil" };
     }
+    if (DIGEST_RE.test(text.trim())) return {name, digest: text.trim(), raw: true};
     var m;
     try { m = JSON.parse(text); } catch (err) { return { name: name, error: "geçerli JSON değil" }; }
     if (m === null || typeof m !== "object" || Array.isArray(m)) return { name: name, error: "nesne değil" };
@@ -41,21 +42,24 @@
     if (!list.length) return { state: "none", text: "", title: "" };
     var bad = list.filter(function (m) { return m.error; });
     if (bad.length) {
-      return { state: "error", text: "Manifest okunamadı",
+      return { state: "error", text: "Özet okunamadı",
                title: bad.map(function (m) { return m.name + ": " + m.error; }).join("\n") };
     }
     var notes = [];
     list.forEach(function (m) {
+      if (m.raw) return;
       if (m.status !== "COMPLETE") notes.push(m.name + ": durum " + m.status + " (tamamlanmamış koşu)");
       if (replayRunId !== null && m.runId !== replayRunId) notes.push(m.name + ": RunId " + m.runId + ", yüklü replay " + replayRunId);
     });
-    var title = list.map(function (m) { return m.name + " · " + m.runId + " · " + m.digest; }).concat(notes).join("\n");
+    if (list.length === 2 && !list.some(m => m.raw) && list[0].runId !== list[1].runId) notes.push("RunId farklı");
+    var title = list.map(function (m) { return m.name + " · " + (m.runId || "yalnızca özet") + " · " + m.digest; }).concat(notes).join("\n");
     var short = list[0].digest.slice(0, 8);
     if (list.length === 1) {
-      return { state: "single", text: "Karar özeti " + short + " · tek koşu", title: title + "\nKarşılaştırma için ikinci koşunun manifest'ini de seçin." };
+      return { state: "single", text: "Karar özeti " + short + " · tek koşu", title: title + "\nKarşılaştırma için diğer koşuyu da seçin." };
     }
     var same = list.every(function (m) { return m.digest === list[0].digest; });
     var complete = notes.length === 0;
+    if (same && complete && list.some(m => m.raw)) return {state: "equal", text: "Koşu A = Koşu B · " + short + " · yalnızca özet", title};
     if (same && complete) return { state: "equal", text: "Koşu A = Koşu B · " + short, title: title };
     return { state: "differ", text: same ? "Özet aynı, uyarı var" : "Koşu A ≠ Koşu B", title: title };
   }
@@ -67,36 +71,53 @@
 
   function render() {
     var badge = $("ab-badge");
-    var c = compare(manifests, replayRunId());
+    var c = compare(slots.filter(Boolean), replayRunId());
     badge.hidden = c.state === "none";
     badge.className = "ab-badge " + c.state;
     badge.textContent = c.text;
     badge.title = c.title;
   }
 
-  function onFiles(files) {
-    var list = Array.from(files);
-    if (!list.length) return;
-    var results = new Array(list.length), left = list.length;
-    list.forEach(function (file, i) {
-      var reader = new FileReader();
-      reader.onload = function () { results[i] = parseManifest(reader.result, file.name); done(); };
-      reader.onerror = function () { results[i] = { name: file.name, error: "dosya okunamadı" }; done(); };
-      reader.readAsArrayBuffer(file);
-    });
-    function done() {
-      left -= 1;
-      if (left === 0) { manifests = results; render(); }
+  function reset() {
+    for (let i = 0; i < 2; i++) {
+      slots[i] = null;
+      serial[i]++;
+      $(i ? "manifest-b" : "manifest-input").value = "";
     }
+    render();
+  }
+
+  async function readSlot(file, i) {
+    const token = ++serial[i];
+    slots[i] = null;
+    render();
+    if (!file) return;
+    const name = (i ? "B · " : "A · ") + file.name;
+    let result;
+    try { result = parseManifest(await file.arrayBuffer(), name); }
+    catch { result = { name, error: "dosya okunamadı" }; }
+    if (token !== serial[i]) return;
+    slots[i] = result;
+    render();
   }
 
   function init() {
-    $("manifest-input").addEventListener("change", function (ev) {
-      var files = ev.target.files;
-      onFiles(files);
-      ev.target.value = "";
+    $("manifest-input").addEventListener("change", ev => {
+      const files = Array.from(ev.target.files);
+      if (files.length > 2) {
+        reset();
+        slots[0] = { name: "A/B", error: "En fazla iki dosya seçin" };
+        render();
+        return;
+      }
+      readSlot(files[0], 0);
+      if (files.length === 2) {
+        $("manifest-b").value = "";
+        readSlot(files[1], 1);
+      }
     });
-    Panel.on(function (state, changed) { if (changed.result) render(); });
+    $("manifest-b").addEventListener("change", ev => readSlot(ev.target.files[0], 1));
+    Panel.on((state, changed) => { if (changed.result) reset(); });
     render();
   }
 

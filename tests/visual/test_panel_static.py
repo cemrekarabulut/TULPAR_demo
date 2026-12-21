@@ -1,7 +1,7 @@
 """WP05 HTML görüntüleyicisinin çevrimdışı ve salt okunur kalmasını denetleyen statik testler.
 
 Tarayıcıdaki davranış (dosya seçme, hata kutusu, TEST ONLY etiketi) bu testlerle değil, ayrı
-bir tarayıcı denemesiyle doğrulanır; repoda tarayıcı/Node test çalıştırıcısı yoktur.
+bir tarayıcı denemesiyle doğrulanır; tests/visual/offline.cjs gerçek paketi açar.
 """
 from __future__ import annotations
 
@@ -111,6 +111,7 @@ def test_card_elements_exist():
     ids = {a.get("id") for _, a in _tags()}
     for element_id in ("run-bar", "cursor", "cursor-label", "to-start", "step-back", "step-fwd", "to-end",
                        "bookmark-add", "bookmark-list", "topology", "topology-legend", "command-strip",
+                       "trust-matrix", "llr-axis", "channel-list", "local-observer", "claim-select", "manifest-b",
                        "observer-filter", "window-only", "plan-bookmarks", "satcom-band", "command-table",
                        "command-rows", "manifest-input", "ab-badge"):
         assert element_id in ids, element_id
@@ -127,48 +128,33 @@ def _payload_fields(name: str) -> set[str]:
     return set(re.findall(r"\bp\.([A-Za-z_]+)", text))
 
 
-WP04_RESULT_FIELDS = {
-    "RecordAccepted": ("record_id", "obs_id", "window", "via"),
-    "RecordRejected": ("record_id", "obs_id", "reason"),
-    "CommandVerified": ("command_id", "signers"),
-    "CommandRejected": ("command_id", "reason", "signers"),
-}
-"""WP04 sonuç olaylarının yükü (sözleşme v0.2, engine.crypto ve engine.evidence). REQUIRED_PAYLOAD'da
-henüz yoklar; üretici kod değişirse aşağıdaki test bunu yakalar."""
-
-
-def test_wp04_result_fields_match_the_producer_code():
-    root = PANEL.parent / "engine"
-    code = (root / "crypto" / "verify.py").read_text(encoding="utf-8") + (
-        root / "evidence" / "store.py").read_text(encoding="utf-8")
-    for event_type, fields in WP04_RESULT_FIELDS.items():
-        start = code.index(f'"type": "{event_type}"')
-        draft = code[start:code.index("}", code.index('"payload"', start))]
-        for field in fields:
-            assert f'"{field}"' in draft, (event_type, field)
-
-
 def test_cards_read_only_payload_fields_frozen_in_the_contract():
-    """Kartlar yalnız sözleşmede dondurulmuş alanları ve WP04 sonuç alanlarını okur; yük şeması uydurulmaz."""
     from engine.contracts import REQUIRED_PAYLOAD as R
-    w = WP04_RESULT_FIELDS
-    assert _payload_fields("topology.js") <= set(R["PlatformSample"]) | set(R["LinkChange"]) | set(R["SatcomState"])
-    assert _payload_fields("commands.js") <= (set(R["CommandIssued"]) | set(R["CommandDelivered"]) | set(R["SatcomState"])
-                                              | set(w["CommandVerified"]) | set(w["CommandRejected"]))
-    assert _payload_fields("event_log.js") <= set().union(*w.values())
+    fields = {
+        "topology.js": ["PlatformSample", "LinkChange", "SatcomState", "LscDecision"],
+        "commands.js": ["CommandIssued", "CommandDelivered", "CommandVerified", "CommandRejected",
+                        "CommandApplied", "SatcomState"],
+        "decisions.js": ["LlrUpdate", "ClaimClass", "TrustState", "HistoryCorrection", "ChannelState"],
+        "event_log.js": ["RecordAccepted", "RecordRejected", "CommandVerified", "CommandRejected",
+                         "DigestMismatch"],
+    }
+    for name, events in fields.items():
+        allowed = set().union(*(R[event] for event in events))
+        code = (PANEL / name).read_text(encoding="utf-8")
+        used = _payload_fields(name) | set(re.findall(r"\bpayload\.([a-z_]+)", code))
+        if name == "decisions.js":
+            used.update(re.findall(r"\bresult\??\.([a-z_]+)", code))
+        assert used <= allowed, (name, used - allowed)
     run_end = set(re.findall(r"\b(?:end|runEnd)\.([A-Za-z_]+)",
                              "".join((PANEL / n).read_text(encoding="utf-8") for n in ("timeline.js", "commands.js", "replay.js"))))
-    assert run_end <= set(R["RunEnd"]), run_end - set(R["RunEnd"])
+    assert run_end <= set(R["RunEnd"])
 
 
-def test_cards_do_not_interpret_unfrozen_event_payloads():
-    unfrozen = ("LlrUpdate", "ClaimClass", "TrustState", "ChannelState", "HistoryCorrection",
-                "CommandApplied", "TaskStatus", "DigestMismatch", "PullDone")
-    for name in ("topology.js", "commands.js", "timeline.js", "event_log.js", "runs.js"):
-        code = "\n".join(line for line in (PANEL / name).read_text(encoding="utf-8").splitlines()
-                         if not line.lstrip().startswith(("*", "/*", "//")))
-        for event_type in unfrozen:
-            assert f'"{event_type}"' not in code, (name, event_type)
+def test_cards_project_recorded_values_without_reclassifying():
+    text = (PANEL / "decisions.js").read_text(encoding="utf-8")
+    assert all(f'"{kind}"' in text for kind in ("LlrUpdate", "ClaimClass", "TrustState", "HistoryCorrection", "ChannelState"))
+    assert "CommandApplied" in (PANEL / "commands.js").read_text(encoding="utf-8")
+    assert not re.search(r"\b(?:llr|positive|negative)\s*[<>]|\.reduce\(|-8832|11776|Refuted|Reported", text)
 
 
 def test_topology_states_no_interpolation():
@@ -198,7 +184,7 @@ def test_dark_theme_and_drawing_rules_from_the_plan():
     assert re.search(r"\.satcom\.down \{[^}]*var\(--off\)", css)
 
 
-def test_run_comparison_reads_only_the_audit_manifest():
+def test_run_comparison_reads_audit_values_without_hashing():
     """Koşu A = B rozeti WP04'ün manifest'ini okur; özeti yeniden hesaplamaz, dosya yazmaz."""
     text = (PANEL / "runs.js").read_text(encoding="utf-8")
     assert '"tulpar-demo-manifest/1"' in text and "decision_digest" in text

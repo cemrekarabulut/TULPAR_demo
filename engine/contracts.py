@@ -100,6 +100,7 @@ PAYLOAD_VALUES: Mapping[str, Mapping[str, tuple[str | None, ...]]] = MappingProx
     "ChannelState": {"old": CHANNEL_STATES, "new": CHANNEL_STATES},
     "ClaimClass": {"old": (None, *CLAIM_CLASSES), "new": CLAIM_CLASSES},
     "LlrUpdate": {"class": CLAIM_CLASSES},
+    "HistoryCorrection": {"kind": ("claim", "channel", "trust")},
     "RecordAccepted": {"via": ("push", "pull")},
 })
 """Değeri sabit bir kümeden gelen payload alanları. Panelin renkleri bu adlara bağlıdır."""
@@ -359,3 +360,32 @@ def _check_body(type_: str, observer: Any, subject: Any, payload: Any) -> None:
             raise ContractError(f"{type_}: payload.{key} = {payload[key]!r}, beklenen {list(allowed)}")
     if type_ in PEER_SUBJECT and not subject:
         raise ContractError(f"{type_}: subject uzlaştırmadaki eşin kimliği olmalı")
+    if type_ in {"LlrUpdate", "ClaimClass"}:
+        thresholds = payload["thresholds"]
+        if not isinstance(thresholds, dict) or not all(
+            type(thresholds.get(k)) is int for k in ("corroborated", "confirmed", "refuted")
+        ) or type(payload["llr"]) is not int:
+            raise ContractError(f"{type_}: geçersiz LLR veya eşikler")
+    if type_ == "LlrUpdate":
+        _check_claim(payload)
+    if type_ == "HistoryCorrection":
+        if payload["kind"] == "channel" and "channel" not in payload:
+            raise ContractError("HistoryCorrection: kanal kimliği eksik")
+        if payload["kind"] == "claim":
+            for key in ("old", "new"):
+                if payload[key] is not None:
+                    _check_claim(payload[key])
+
+
+def _check_claim(claim: Any) -> None:
+    """The producer uses tuples for record IDs and roots before JSON encoding."""
+    if (not isinstance(claim, dict) or type(claim.get("llr")) is not int
+            or claim.get("class") not in CLAIM_CLASSES or not isinstance(claim.get("contributions"), list)):
+        raise ContractError("geçersiz iddia özeti")
+    for item in claim["contributions"]:
+        if (not isinstance(item, dict) or type(item.get("llr")) is not int
+                or "modality" not in item or not isinstance(item["modality"], (str, type(None)))):
+            raise ContractError("geçersiz kök katkısı")
+        for key in ("root", "records"):
+            if not isinstance(item.get(key), (list, tuple)) or not all(isinstance(s, str) for s in item[key]):
+                raise ContractError(f"geçersiz kök katkısı alanı: {key}")

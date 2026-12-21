@@ -148,6 +148,12 @@
                   "Retracted",
                   "Unknown"
                 ]
+              },
+              "llr": {
+                "type": "integer"
+              },
+              "thresholds": {
+                "$ref": "#/$defs/thresholds"
               }
             }
           }
@@ -298,7 +304,47 @@
               "old",
               "new",
               "reason"
-            ]
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "claim",
+                  "channel",
+                  "trust"
+                ]
+              }
+            },
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "claim"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "old": {
+                  "$ref": "#/$defs/correctedClaim"
+                },
+                "new": {
+                  "$ref": "#/$defs/correctedClaim"
+                }
+              }
+            },
+            "else": {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "channel"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "channel"
+                ]
+              }
+            }
           }
         }
       }
@@ -360,6 +406,15 @@
                   "Retracted",
                   "Unknown"
                 ]
+              },
+              "llr": {
+                "type": "integer"
+              },
+              "thresholds": {
+                "$ref": "#/$defs/thresholds"
+              },
+              "contributions": {
+                "$ref": "#/$defs/contributions"
               }
             }
           }
@@ -597,5 +652,91 @@
         }
       }
     }
-  ]
+  ],
+  "$defs": {
+    "thresholds": {
+      "type": "object",
+      "required": [
+        "corroborated",
+        "confirmed",
+        "refuted"
+      ],
+      "properties": {
+        "corroborated": {
+          "type": "integer"
+        },
+        "confirmed": {
+          "type": "integer"
+        },
+        "refuted": {
+          "type": "integer"
+        }
+      }
+    },
+    "contributions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "root",
+          "llr",
+          "modality",
+          "records"
+        ],
+        "properties": {
+          "root": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "llr": {
+            "type": "integer"
+          },
+          "modality": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "correctedClaim": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "llr",
+        "class",
+        "contributions"
+      ],
+      "properties": {
+        "llr": {
+          "type": "integer"
+        },
+        "class": {
+          "enum": [
+            "Reported",
+            "Corroborated",
+            "Confirmed",
+            "Refuted",
+            "Contested",
+            "Retracted",
+            "Unknown"
+          ]
+        },
+        "contributions": {
+          "$ref": "#/$defs/contributions"
+        }
+      }
+    }
+  }
 }
