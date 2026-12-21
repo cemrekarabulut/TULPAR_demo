@@ -3,6 +3,9 @@
  * Yalnız ayrıştırılmış replay'i gösterir: süzme ve sayfalama görüntü durumudur, olay değiştirilmez.
  * Gözlemci süzgeci yalnız o gözlemcinin olaylarını gösterir; bir gözlemcinin sonucu başka satırlara
  * kopyalanmaz. Ağ isteği, canlı bağlantı veya komut gönderme yoktur.
+ * İmza rozeti WP04'ün (sözleşme v0.2) sonuç olaylarından gelir: RecordAccepted/RecordRejected
+ * (record_id, reason) ve CommandVerified/CommandRejected (signers, reason). Panel imzayı yeniden
+ * doğrulamaz; kayıt yalnız ML-DSA-87 doğrulamasından geçtikten sonra depoya kabul edilir.
  */
 (function (global) {
   "use strict";
@@ -22,11 +25,36 @@
     return td;
   }
 
+  var DIGEST_CHARS = 8;  // kayıt özetinin gösterilen ilk karakterleri (demo planı s. 8)
+
+  function shortId(id) { return typeof id === "string" ? id.slice(0, DIGEST_CHARS) : "?"; }
+
+  /** İmza sonucu rozeti; WP04 olayı değilse null. */
+  function signatureBadge(e) {
+    var p = e.payload, text = null, ok = true;
+    if (e.type === "RecordAccepted") text = "ML-DSA-87 doğrulandı · " + shortId(p.record_id);
+    else if (e.type === "RecordRejected") { text = "✗ " + p.reason + " · " + shortId(p.record_id); ok = false; }
+    else if (e.type === "CommandVerified") text = "ML-DSA-87 · " + (Array.isArray(p.signers) ? p.signers.join("+") : "?");
+    else if (e.type === "CommandRejected") { text = "✗ " + p.reason; ok = false; }
+    if (text === null) return null;
+    var span = doc.createElement("span");
+    span.className = "sig-badge " + (ok ? "ok" : "bad");
+    span.textContent = text;
+    return span;
+  }
+
   function option(value, text) {
     var opt = doc.createElement("option");
     opt.value = value;
     opt.textContent = text;
     return opt;
+  }
+
+  function typeCell(e) {
+    var td = cell(e.type);
+    var badge = signatureBadge(e);
+    if (badge) td.append(" ", badge);
+    return td;
   }
 
   function showProblems(title, problems) {
@@ -98,7 +126,7 @@
       tr.append(
         cell(String(e.seq), "num"),
         cell(Panel.formatTime(e.t), "num"),
-        cell(e.type),
+        typeCell(e),
         cell(e.observer === null ? "—" : e.observer),
         cell(e.subject === null ? "—" : e.subject),
         cell(JSON.stringify(e.payload), "payload")

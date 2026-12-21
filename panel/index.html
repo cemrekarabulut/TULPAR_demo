@@ -19,10 +19,15 @@
       <span>Replay dosyası</span>
       <input id="file-input" type="file" accept=".jsonl,.json,.txt,application/x-ndjson">
     </label>
+    <label class="file" title="Koşu klasörlerindeki manifest.json dosyaları (ör. out/a ve out/b); birden çok seçilebilir">
+      <span>Manifest(ler), Koşu A = B için</span>
+      <input id="manifest-input" type="file" accept=".json,application/json" multiple>
+    </label>
   </section>
 
   <section class="status" aria-live="polite">
     <span id="test-only" class="badge" hidden>TEST ONLY</span>
+    <span id="ab-badge" class="ab-badge" hidden></span>
     <span id="summary">Dosya seçilmedi.</span>
   </section>
 
@@ -70,12 +75,12 @@
           </thead>
           <tbody id="command-rows"></tbody>
         </table>
-        <p class="muted">Teslim sütunu simülasyon olaylarından gelir. Doğrulama ve uygulama yükleri sözleşmede dondurulunca dolacak. Komutlar önceden tanımlı senaryo girdileridir (scripted_demo).</p>
+        <p class="muted">Teslim sütunu simülasyon olaylarından, doğrulama sütunu WP04'ün <code>CommandVerified</code>/<code>CommandRejected</code> sonuçlarından gelir; panel imzayı yeniden doğrulamaz. Uygulama sütunu <code>CommandApplied</code> yükü sözleşmede dondurulunca dolacak. Komutlar önceden tanımlı senaryo girdileridir (scripted_demo).</p>
       </div>
     </section>
     <section class="card pending-cards" aria-labelledby="pending-title">
       <h2 id="pending-title">Henüz gösterilmeyen kartlar</h2>
-      <p class="muted">19×19 yerel güven matrisi, LLR grafiği ve durum halkaları: <code>LlrUpdate</code>, <code>TrustState</code>, <code>ClaimClass</code> yükleri ve durum adları ortak sözleşmede dondurulmadı (v0.1 açık karar 3–4). Panel bu değerleri tahmin etmez veya hesaplamaz; olaylar aşağıdaki listede ham hâliyle görünür.</p>
+      <p class="muted">19×19 yerel güven matrisi, LLR grafiği ve durum halkaları: <code>LlrUpdate</code>, <code>TrustState</code>, <code>ClaimClass</code> yükleri ve durum adları ortak sözleşmede dondurulmadı (v0.2 açık karar 1–2). Panel bu değerleri tahmin etmez veya hesaplamaz; olaylar aşağıdaki listede ham hâliyle görünür.</p>
     </section>
   </div>
 
@@ -120,5 +125,6 @@
   <script src="timeline.js"></script>
   <script src="topology.js"></script>
   <script src="commands.js"></script>
+  <script src="runs.js"></script>
 </body>
 </html>

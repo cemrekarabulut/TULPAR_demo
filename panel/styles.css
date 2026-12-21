@@ -156,6 +156,9 @@ button:disabled, select:disabled, input:disabled { opacity: 0.45; }
 .cards > .card { min-width: 0; }
 .command-table td.delivered { color: var(--ok); }
 .command-table td.undelivered { color: var(--bad); font-weight: 700; }
+.command-table td.verified { color: var(--ok); }
+.command-table td.rejected { color: var(--bad); font-weight: 700; }
+.command-table tr.rejected td:not(.command-id) { background: rgba(229, 83, 75, 0.08); }
 .command-table td.pending, .command-table td.awaiting { color: var(--muted); }
 
 /* Olay günlüğü */
@@ -184,3 +187,13 @@ button:disabled, select:disabled, input:disabled { opacity: 0.45; }
 }
 
 .pager { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+
+/* İmza rozeti (WP04 sonuç olayları) */
+.sig-badge { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 3px; font-size: 11px; white-space: nowrap; }
+.sig-badge.ok { color: var(--ok); border: 1px solid var(--ok); }
+.sig-badge.bad { color: var(--bad); border: 1px solid var(--bad); }
+
+/* Koşu A = Koşu B rozeti (manifest karşılaştırması) */
+.ab-badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-weight: 700; border: 1px solid var(--muted); color: var(--muted); }
+.ab-badge.equal { color: var(--ok); border-color: var(--ok); }
+.ab-badge.differ, .ab-badge.error { color: var(--bad); border-color: var(--bad); }

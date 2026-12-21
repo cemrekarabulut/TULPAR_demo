@@ -3,7 +3,9 @@
  * Yalnız sözleşmede dondurulmuş yükler okunur: CommandIssued (command_id, recipients, source),
  * alıcı bazlı CommandDelivered (observer = alıcı; command_id, gateway), SatcomState (state) ve
  * RunEnd.undelivered_commands. "Ulaşmadı" bilgisi koşu sonunda bilinir; imleç koşu sonuna gelmeden
- * gösterilmez. Doğrulama ve uygulama hücreleri boş kalır: CommandVerified/Rejected/Applied ve
+ * gösterilmez. Doğrulama hücresi WP04'ün (engine.crypto, sözleşme v0.2) alıcı bazlı olaylarını okur:
+ * CommandVerified (command_id, signers) ve CommandRejected (command_id, reason, signers); panel
+ * imzayı yeniden doğrulamaz, yalnız sonucu gösterir. Uygulama hücresi boş kalır: CommandApplied ve
  * TaskStatus yükleri sözleşmede henüz dondurulmadı, panel bunları tahmin etmez. Komutlar önceden
  * tanımlı senaryo girdileridir (scripted_demo), canlı insan kararı değildir.
  */
@@ -38,19 +40,25 @@
   }
 
   function build(events, runEnd) {
-    var commands = {}, order = [];
+    var commands = {}, order = [], hasChecks = false;
     events.forEach(function (e) {
       var p = e.payload;
       if (e.type === "CommandIssued" && typeof p.command_id === "string") {
         if (!commands[p.command_id]) order.push(p.command_id);
         commands[p.command_id] = { id: p.command_id, t: e.t, source: String(p.source),
-          recipients: Array.isArray(p.recipients) ? p.recipients.map(String) : [], deliveries: {} };
+          recipients: Array.isArray(p.recipients) ? p.recipients.map(String) : [], deliveries: {}, checks: {} };
       }
     });
     events.forEach(function (e) {
       var p = e.payload;
       if (e.type === "CommandDelivered" && commands[p.command_id] && e.observer !== null) {
         commands[p.command_id].deliveries[e.observer] = { t: e.t, gateway: p.gateway };
+      }
+      if ((e.type === "CommandVerified" || e.type === "CommandRejected") && commands[p.command_id] && e.observer !== null) {
+        hasChecks = true;
+        commands[p.command_id].checks[e.observer] = { t: e.t, ok: e.type === "CommandVerified",
+          signers: Array.isArray(p.signers) ? p.signers.map(String) : [],
+          reason: e.type === "CommandRejected" ? String(p.reason) : null };
       }
     });
     var undelivered = {};
@@ -59,7 +67,7 @@
     }
     var startT = events.length ? events[0].t : 0, endT = events.length ? events[events.length - 1].t : 0;
     return { commands: order.map(function (id) { return commands[id]; }), undelivered: undelivered,
-             startT: startT, endT: endT, outages: outages(events, endT) };
+             startT: startT, endT: endT, outages: outages(events, endT), hasChecks: hasChecks };
   }
 
   function renderBand(state) {
@@ -119,8 +127,17 @@
         else if (d && d.t <= t) delivery = td("✓ " + Panel.formatTime(d.t) + " · " + d.gateway, "cell delivered");
         else if (atEnd && index.undelivered[c.id + "->" + r]) delivery = td("ulaşmadı", "cell undelivered");
         else delivery = td("yolda", "cell pending");
-        var awaiting = "yük sözleşmede dondurulmadı";
-        tr.append(td(r), delivery, td("bekleniyor", "cell awaiting", awaiting), td("bekleniyor", "cell awaiting", awaiting));
+        var check = c.checks[r], verification;
+        if (check && check.t <= t) {
+          var who = check.signers.length ? check.signers.join("+") : "imzacı yok";
+          verification = check.ok
+            ? td("✓ " + who, "cell verified", "ML-DSA-87 ile iki operatör imzası doğrulandı · " + Panel.formatTime(check.t))
+            : td("✗ " + check.reason, "cell rejected", "reddedildi · imzacılar: " + who + " · " + Panel.formatTime(check.t));
+          if (!check.ok) tr.className += " rejected";
+        } else if (!index.hasChecks) verification = td("veri yok", "cell awaiting", "bu replay'de CommandVerified/CommandRejected yok");
+        else if (d && d.t <= t) verification = td("bekleniyor", "cell pending", "teslim edildi; doğrulama pencere sonunda");
+        else verification = td("—", "cell pending");
+        tr.append(td(r), delivery, verification, td("bekleniyor", "cell awaiting", "CommandApplied yükü sözleşmede dondurulmadı"));
         body.appendChild(tr);
       });
     });

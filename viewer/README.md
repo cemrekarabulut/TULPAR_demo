@@ -7,13 +7,13 @@ Bu paket tamamlanmış bir replay JSONL dosyasını çevrimdışı ve salt okunu
 | Üst şerit | `RunEnd` (run_id, scenario_id, status, windows, missing) | Var |
 | Zaman kaydırıcısı ve yer imleri | Olay zamanları; pencere 5000 ms (`engine.types.WINDOW_MS`) | Var. Plan yer imleri (SIMDIS ile ortak): K1 05:40, K2 14:00 ve 17:05, K3 23:00, 25:30, 27:00. Manuel yer imleri sayfa açıkken tutulur |
 | Topoloji | `PlatformSample`, `LinkChange`, `SatcomState` (dondurulmuş yükler) | Var. Bağlantı açıkken yeşil, kapalıyken kesik kırmızı; SATCOM soyut uç noktaya (SUP-EP) çizgi, kesintide gri. İmleçten önceki son örnek, ara değer yok. Grup renkleri geçici |
-| Komut şeridi | `CommandIssued`, `CommandDelivered`, `SatcomState`, `RunEnd.undelivered_commands` | Var. Komut × alıcı tablosu ve SATCOM kesinti bandı. Teslim dolu; doğrulama ve uygulama yükleri donunca dolacak |
-| Olay günlüğü | Bütün olaylar | Var. Tür, gözlemci, metin ve imleç penceresi süzgeci; satıra tıklayınca ham JSON. Kayıt özeti ve ML-DSA-87 rozeti `RecordAccepted` yükü donunca |
-| 19×19 güven matrisi, LLR, durum halkaları | `TrustState`, `LlrUpdate`, `ClaimClass` | **Yok**: yükler ve durum adları sözleşmede dondurulmadı (v0.1 açık karar 3–4). Planın renkleri: Trusted yeşil, Watch sarı, Restricted turuncu, Quarantined kırmızı |
-| Üst şeritte "Koşu A = Koşu B" rozeti | İki koşunun `decision_digest.txt` dosyası | **Yok**: `engine.audit` henüz yok |
+| Komut şeridi | `CommandIssued`, `CommandDelivered`, `SatcomState`, `RunEnd.undelivered_commands`; WP04'ün `CommandVerified` ve `CommandRejected` olayları | Var. Komut × alıcı tablosu ve SATCOM kesinti bandı. Teslim ve doğrulama dolu: "✓ OP-1+OP-2" ya da "✗ insufficient-signers" gibi ret nedeni. Uygulama sütunu `CommandApplied` yükü donunca dolacak |
+| Olay günlüğü | Bütün olaylar | Var. Tür, gözlemci, metin ve imleç penceresi süzgeci; satıra tıklayınca ham JSON. `RecordAccepted` satırında kayıt özetinin ilk 8 karakteri ve "ML-DSA-87 doğrulandı" rozeti; `RecordRejected`, `CommandVerified`, `CommandRejected` için sonuç rozeti |
+| 19×19 güven matrisi, LLR, durum halkaları | `TrustState`, `LlrUpdate`, `ClaimClass` | **Yok**: yükler ve durum adları sözleşmede dondurulmadı (v0.2 açık karar 1–2). Planın renkleri: Trusted yeşil, Watch sarı, Restricted turuncu, Quarantined kırmızı |
+| "Koşu A = Koşu B" rozeti | Koşu klasörlerindeki `manifest.json` (`engine.audit`, `decision_digest.value`) | Var. Manifest(ler) alanından iki koşunun manifest'i seçilir; özetler aynı ve iki koşu da COMPLETE ise yeşil. RunId yüklü replay ile uyuşmazsa uyarı verir. Panel özeti yeniden hesaplamaz |
 | SIMDIS gösterimi | SDK ve eski demo | **Yok**: SDK ve eski SIMDIS demosu repoda/erişimde yok |
 
-Görsel kurallar TULPAR 3 günlük demo planından (14.12.2026, s. 6–7) alınmıştır: koyu tema, monospace yazı, elle çizilmiş SVG, grafik kütüphanesi yok. Kartlar yalnız sözleşmede dondurulmuş yük alanlarını okur; `tests/visual/test_panel_static.py` bunu denetler. Gözlemci seçimi yalnız o gözlemcinin olaylarını gösterir ve topolojide/komut şeridinde onu vurgular; bir gözlemcinin sonucu başka satırlara kopyalanmaz.
+Görsel kurallar TULPAR 3 günlük demo planından (14.12.2026, s. 6–7) alınmıştır: koyu tema, monospace yazı, elle çizilmiş SVG, grafik kütüphanesi yok. Kartlar yalnız sözleşmede dondurulmuş yük alanlarını ve WP04'ün sonuç olaylarındaki alanları okur. WP04 alanları (`record_id`, `reason`, `signers`) sözleşme v0.2'de `REQUIRED_PAYLOAD`'a henüz girmedi; `tests/visual/test_panel_static.py` bunları `engine/crypto` ve `engine/evidence` kodundaki olay taslaklarıyla karşılaştırır, üretici değişirse test düşer. Panel imzayı yeniden doğrulamaz, yalnız sonucu gösterir. Gözlemci seçimi yalnız o gözlemcinin olaylarını gösterir ve topolojide/komut şeridinde onu vurgular; bir gözlemcinin sonucu başka satırlara kopyalanmaz.
 
 ## Dosyalar
 
@@ -26,6 +26,7 @@ Görsel kurallar TULPAR 3 günlük demo planından (14.12.2026, s. 6–7) alınm
 | [../panel/state.js](../panel/state.js) | Ortak görüntü durumu: replay, imleç, gözlemci, yer imleri |
 | [../panel/event_log.js](../panel/event_log.js) | Dosya seçme, olay listesi, süzgeçler ve sayfalama; içerik yalnız metin olarak yazılır |
 | [../panel/timeline.js](../panel/timeline.js), [topology.js](../panel/topology.js), [commands.js](../panel/commands.js) | Üst şerit ve zaman kaydırıcısı, topoloji, komut şeridi |
+| [../panel/runs.js](../panel/runs.js) | Koşu A = Koşu B rozeti: manifest dosyalarının karar özetlerini karşılaştırır |
 | [../tools/package_panel.py](../tools/package_panel.py) | Paneli tek dosyalık çevrimdışı HTML'e paketler |
 | [../tests/visual/](../tests/visual/) | Okuyucu, panel, eşlik ve paket testleri, [TEST ONLY verileri](../tests/visual/data/README.md) |
 
@@ -63,7 +64,9 @@ Araç şu durumlarda hata verir ve dosya yazmaz: panel dışından ya da interne
 
 ## Gerçek replay ile doğrulama (geliştirme)
 
-WP02 simülasyon dalı `main`'e girmeden gerçek bir replay, dal ayrı bir klasöre çıkarılarak üretilebilir; repo ve dallar değişmez:
+WP01, WP02 ve WP03 dalları `main`'e girmeden tam bir koşu, dallar ayrı bir klasörde birleştirilerek üretilebilir; repo ve dallar değişmez. `main`'in kopyasına `engine/sim`, `engine/__main__.py`, `data/scenario.json` (WP02), `engine/security`, `data/policy.json`, `data/adversary.json` (WP01) ve `engine/mission`, `data/observations.json`, `data/operator_cards.json` (WP03) eklenir; ardından o klasörde `python tools/make_keys.py` ve `python tools/run_twice.py` çalıştırılır. `out/a` ve `out/b` içinde replay ile manifest oluşur: replay "Replay dosyası" alanından, iki manifest "Manifest(ler)" alanından seçilir. WP03 gözlemlerindeki `profile` ve `modality` alanları WP01 politikasıyla uyuşmadığı sürece koşu durur (WP04 teslim notu); denemede bu alanlar yalnız geçici kopyada silinir.
+
+Yalnız WP02 ile eksik bir replay şöyle üretilir:
 
 ```powershell
 git archive origin/feature/simulation-engine -o sim.tar
