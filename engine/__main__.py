@@ -35,6 +35,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"HATA: bağımlılık yüklenemedi: {exc}", file=sys.stderr)
         return 2
     print(f"{result.status}: {result.event_count} olay -> {result.replay_path} (run_id={result.run_id})")
+    if result.undelivered_records:
+        print(f"UYARI: {len(result.undelivered_records)} kayıt koşu sonuna kadar hedefine ulaşmadı "
+              "(RunEnd.undelivered_records)", file=sys.stderr)
     if result.status != COMPLETE:
         print("Bu çıktı final sunumda kullanılamaz. Eksikler:", file=sys.stderr)
         for item in result.missing:

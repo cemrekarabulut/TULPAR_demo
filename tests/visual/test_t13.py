@@ -37,7 +37,7 @@ def build(drop=None, extra=(), end_t=3000, windows=3, end_type="RunEnd") -> list
     drafts.sort(key=lambda d: d[0])
     drafts.append((end_t, end_type, None, None, {
         "run_id": "TEST-ONLY-RUN", "scenario_id": "TEST-ONLY-MINI", "status": "INCOMPLETE / TEST ONLY",
-        "missing": [], "windows": windows, "undelivered_commands": []}))
+        "missing": [], "windows": windows, "undelivered_commands": [], "undelivered_records": []}))
     return [{"seq": i, "t": t, "type": typ, "observer": obs, "subject": sub, "payload": pay}
             for i, (t, typ, obs, sub, pay) in enumerate(drafts)]
 

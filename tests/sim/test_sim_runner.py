@@ -356,6 +356,20 @@ def test_t11_command_held_by_satcom_outage_and_undelivered_reported(tmp_path):
     assert result.undelivered_commands == ("late->USV-1",)
 
 
+def test_records_that_never_reach_a_push_target_are_listed_in_run_end(tmp_path):
+    """Sözleşme v0.3: koşu sonuna kadar hedefine ulaşmayan kayıt RunEnd'de listelenir."""
+    d = Doubles()
+    inputs = mini_with((20_000, False, BRIDGES))  # köprüler bir daha açılmaz
+    result, events = go(tmp_path, d, [record("stuck", 25_000, to=("UAV-1", "USV-3")),
+                                      record("late", 64_990, to=("USV-1",), sender="UAV-1"),
+                                      record("ok", 1000, to=("UAV-1",)),
+                                      record("forged", 1000, to=("UAV-1",), bad=True)], inputs=inputs)
+    expected = [{"obs_id": "stuck", "sender": "USV-3", "t": 25_000, "recipient": "UAV-1"},
+                {"obs_id": "late", "sender": "UAV-1", "t": 64_990, "recipient": "USV-1"}]
+    assert list(result.undelivered_records) == expected  # imzası düşen kayıt ulaşmış sayılır
+    assert events[-1]["payload"]["undelivered_records"] == expected
+
+
 def lsc_request(x, y=-1400, platform="USV-1", speed=10):
     return {"request_id": "r", "platform_id": platform, "speed_cmps": speed * 100,
             "waypoint": {"x_cm": x * 100, "y_cm": y * 100, "z_cm": 0}}

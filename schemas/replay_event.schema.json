@@ -215,7 +215,8 @@
               "status",
               "missing",
               "windows",
-              "undelivered_commands"
+              "undelivered_commands",
+              "undelivered_records"
             ]
           }
         }

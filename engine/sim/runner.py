@@ -64,6 +64,7 @@ class RunResult:
     missing: tuple[str, ...]
     undelivered_commands: tuple[str, ...]
     audit: Any
+    undelivered_records: tuple[dict[str, Any], ...] = ()
 
 
 def run(inputs: RunInputs, modules: Modules, out_dir: Path, run_id: str | None = None) -> RunResult:
@@ -88,7 +89,7 @@ def run(inputs: RunInputs, modules: Modules, out_dir: Path, run_id: str | None =
             audit = modules.audit.write_audit(tuple(writer.events), inputs.files, metadata, stage)
         publish_outputs(stage, out_dir, name)
     return RunResult(engine.run_id, engine.status, out_dir / name, len(writer.events), engine.missing,
-                     engine.undelivered, audit)
+                     engine.undelivered, audit, engine.undelivered_records)
 
 
 class _Run:
@@ -126,6 +127,8 @@ class _Run:
         self.task_state = dict.fromkeys(self.ids)
         self.history: dict[str, list[HistoryEntry]] = {i: [] for i in self.ids}
         self.undelivered: tuple[str, ...] = ()
+        self.delivered: set[tuple[str, str]] = set()  # (alıcı, kayıt içeriği): bir Freeze'e ulaşan
+        self.undelivered_records: tuple[dict[str, Any], ...] = ()
 
     # --- hazırlık -----------------------------------------------------------
 
@@ -188,10 +191,22 @@ class _Run:
             now = clock.freeze_ms(window)
             self.mobility.advance_to(now)
             self._evaluate(window, now)
+        self.undelivered_records = self._undelivered_records()
         self.writer.emit("sim", clock.end_ms, {"type": "RunEnd", "payload": {
             "run_id": self.run_id, "scenario_id": self.scenario.scenario_id, "status": self.status,
             "missing": list(self.missing), "windows": clock.window_count,
-            "undelivered_commands": list(self.undelivered)}})
+            "undelivered_commands": list(self.undelivered),
+            "undelivered_records": list(self.undelivered_records)}})
+
+    def _undelivered_records(self) -> tuple[dict[str, Any], ...]:
+        """Koşu bitene kadar ilk dağıtım hedefine (recipients) hiç ulaşmayan kayıtlar (sözleşme v0.3).
+
+        Ulaşmak, push ya da pull ile bir Freeze'e girmektir; imzası düşen kayıt ulaşmış sayılır.
+        """
+        missing = [{"obs_id": item.body["obsId"], "sender": item.sender, "t": item.t_ms, "recipient": dst}
+                   for item in self.inputs.records for dst in item.recipients
+                   if (dst, _content(item.body)) not in self.delivered]
+        return tuple(sorted(missing, key=lambda m: (m["t"], m["obs_id"], m["recipient"], m["sender"])))
 
     def _emit_world(self, window: int) -> None:
         """Pencere içindeki bağlantı, SATCOM, komut ve konum olayları; zaman sırasıyla."""
@@ -213,13 +228,15 @@ class _Run:
 
     def _evaluate(self, window: int, now: int) -> None:
         m, policy = self.modules, self.inputs.policy
+        arrived = self._by_observer(self.records.freeze(now))
+        for who, records in arrived.items():
+            self.delivered.update((who, _content(r)) for r in records)
         if "crypto" not in self.active:
             return
 
         # 1. Freeze
         if "evidence" in self.active:
             self._schedule_pulls(self.scenario.clock.open_ms(window), now)
-        arrived = self._by_observer(self.records.freeze(now))
         commands = self._by_observer(self.commands.freeze(now))
         pulls = self._by_observer(self.pulls.freeze(now))
         verified_commands: dict[str, list] = {i: [] for i in self.ids}
@@ -238,6 +255,7 @@ class _Run:
                 self._emit("evidence", now, result, who)
             deltas = [m.evidence.ingest(who, batch)] if batch else []
             for peer, digest, records in pulls[who]:
+                self.delivered.update((who, _content(r)) for r in records)
                 pulled = self._verify(records)
                 for _, result in pulled:
                     if not result.valid:  # yalnız bekleyen kayıtta olur; depodakiler zaten geçerliydi

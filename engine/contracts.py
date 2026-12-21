@@ -60,7 +60,8 @@ REQUIRED_PAYLOAD: Mapping[str, tuple[str, ...]] = MappingProxyType({
     "CommandIssued": ("command_id", "recipients", "source"),
     "CommandDelivered": ("command_id", "gateway", "issued_ms", "sent_ms"),
     "LscDecision": ("request_id", "window", "accepted", "reasons", "zones", "from_cm", "waypoint_cm"),
-    "RunEnd": ("run_id", "scenario_id", "status", "missing", "windows", "undelivered_commands"),
+    "RunEnd": ("run_id", "scenario_id", "status", "missing", "windows", "undelivered_commands",
+               "undelivered_records"),
 })
 """Yükü dondurulmuş olay türlerinin asgari payload alanları (fazlası serbest).
 

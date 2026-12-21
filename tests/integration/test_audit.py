@@ -23,7 +23,7 @@ def _events(*, samples=1, run_id="RUN-A", value="D"):
         "USV-3", "UAV-1")
     add(5000, "ClaimClass", {"claim": "C1", "new": "Reported", "value": value}, "USV-3", "C1")
     add(10_000, "RunEnd", {"run_id": run_id, "scenario_id": "S", "status": "COMPLETE", "missing": [],
-                           "windows": 2, "undelivered_commands": []})
+                           "windows": 2, "undelivered_commands": [], "undelivered_records": []})
     return events
 
 
