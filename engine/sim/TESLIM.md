@@ -68,7 +68,7 @@ Bunlar yalnız sahte depoyla denendi.
 
 1. `snapshot().records`, verilen kaydı içeriği değişmeden döndürmeli. Runner kapsamı bundan bulur; girdide olmayan kayıt koşuyu açık hatayla durdurur.
 2. `reconcile`, `eligible_records`'taki her kaydı işlemeli; `peer_digest` kendi özetiyle eşit olsa da. Bekleyen kayıt gönderenin deposunda, dolayısıyla özetinde bulunmayabilir.
-3. Özette olup `eligible_records`'ta olmayan kayıt kapsam dışıdır, hata sayılmamalı.
+3. Sözleşme v0.3'ten beri eş deposundaki bütün kayıtları sunar; özetler birleşmeden sonraki ilk Freeze'de aynı olur.
 4. Geç kayıt `affected_windows`'a eski penceresiyle girmeli. Aynı kaydın ikinci kopyası, başka eşten gelse de, pencere üretmemeli.
 5. Aynı Freeze'de önce `ingest`, sonra `reconcile` çağrılır. RSD-EVD-05b uygulanırsa yeni push, aynı kaynağın pull ile gelen eski kaydını reddettirebilir.
 6. Ret olayını `verify_record` üretiyorsa `reconcile` aynı olayı yeniden üretmemeli.
@@ -93,7 +93,7 @@ Runner bunu replay yazıldıktan sonra bir kez çağırır.
 - Birleşmede yollanan görünüm, eşin son Freeze'den sonra aldığı kayıtları içermez. Bu yüzden çift, yoldaki mesajlar vardıktan sonraki ilk Freeze'de bir kez daha karşılaştırılır. Yalnız eksik kayıt varsa ikinci bir pull yapılır.
 - Mini senaryoda 41–44. saniyeler arasındaki kısa bağlantıdan geçen kayıt 45. saniyede, 61. saniyede yeniden kurulan bağlantıdan geçen kayıt 65. saniyede değerlendirilir. İki örnekte de aktarım gecikmesi 40 ms'dir.
 - Kaydı bekletmek onu kanıt saymak değildir. Gönderen, `recipients` içinde değilse kendi kaydını `ingest` etmez.
-- Kayıt yalnız girdideki alıcılarına gider; bu hem push hem pull için geçerlidir. Runner kapsamı kaydın içeriğinden bulur, çünkü çelişkili iki kayıt (F3) aynı `obsId`'yi taşıyabilir.
+- Push yalnız girdideki `recipients` hedeflerine gider; runner hedefleri kaydın içeriğinden bulur, çünkü çelişkili iki kayıt (F3) aynı `obsId`'yi taşıyabilir. Birleşmede eş deposundaki bütün kayıtları sunar (sözleşme v0.3, karar 3).
 - Bekleyen kaydın imzası geçersizse ret olayı, kayıt alıcıya ulaştığında yazılır.
 - Komutun süresinin geçip geçmediğine runner karar vermez; varış zamanını görev modülüne iletir.
 - Kabul edilen LSC hedefi aracı yönlendirir; ret aracı bulunduğu yerde bekletir (plan s. 6, T12).
@@ -101,7 +101,7 @@ Runner bunu replay yazıldıktan sonra bir kez çağırır.
 
 ## RSD'nin cevapladığı açık kararlar
 
-Kaynak: yerel TULPAR deposundaki `docs/rsd/TULPAR_RSD.md`. Ekip onayı yine gerekir.
+Kaynak: yerel TULPAR deposundaki `docs/rsd/TULPAR_RSD.md`. Sözleşme v0.3 bunları karara bağladı (`docs/contract.md`, Kararlar 1–2): kanal `Normal` (RSD'deki OK), Probation yok, `commonCause` politikadan; `FEED-7` demo uzantısı.
 
 | Konu | RSD |
 |---|---|
@@ -114,15 +114,11 @@ Kaynak: yerel TULPAR deposundaki `docs/rsd/TULPAR_RSD.md`. Ekip onayı yine gere
 ## Açık konular
 
 1. **Planda değeri olmayan varsayımlar:** koordinatlar, rotalar, hızlar, menzil, köprü uçları, hop gecikmesi (40 ms), yasak bölgenin yeri ve boyutu, `lsc_limits`. `scenario.json` notlarında da yazıyor.
-2. **`recipients` kalıcı erişim kapsamı mı, ilk dağıtım hedefi mi?** Ortak sözleşme alanı kayıtlar için tanımlamıyor; `reconcile` satırında yalnız "izinli kayıtlar" geçiyor. RSD-EVD ise alıcı kapsamı olmayan, birleşimle büyüyen tek bir kanıt kümesi anlatıyor: orada birleşmeden sonra herkes her kaydı alır. **Demo varsayımı:** `recipients` kalıcı kapsamdır. Sonuçları:
-   - Kapsamı dar kayıt kullanılınca platformların özetleri birleşmeden sonra da farklı kalır. `DigestMismatch` bu durumda hata değildir.
-   - Özet, kapsam dışı kayıtların varlığını ele verebilir; runner özetin içine bakmaz.
-   - F3'te UAV-11'in kayıtları yalnız A ve B'ye giderse C grubu karantina kanıtını hiç almaz.
-   - Herkese ulaşması gereken kayıtta `recipients` verilmemeli ya da `["ALL"]` yazılmalı.
+2. **Karara bağlandı (sözleşme v0.3, karar 3):** `recipients` ilk dağıtımın (push) hedefidir. Birleşmede eşler bütün kayıtlarını paylaşır (RSD-EVD). C grubu F3 çiftini 17:00 birleşmesinde alır ve UAV-11'i geriye dönük olarak karantinaya yazar (`test_1705_group_c_pulls_the_f3_pair_and_quarantines_uav11_late`).
 3. **Karara bağlandı (Çağlar, 15.12.2026):** `manifest.json` ve `decision_digest.txt` Özgür'ün `engine.audit` paketinde yazılır.
 4. **Kanıt deposu ve gözlemler:** PDF Berra ve Berkan'a, sonraki plan Özgür ve Cemre'ye veriyor. Yukarıdaki tablo sonraki planı izler.
 5. **Karara bağlandı (sözleşme v0.2):** Kayıtları ve komut kartlarını `tools/make_keys.py` imzalar; `verify_record` ve `verify_command` imzayı içerik kimliğiyle bulur. Runner'a imza adımı eklenmedi.
 6. **Karara bağlandı (sözleşme v0.2):** `engine.evidence.reset()` var ve `run()` her koşunun başında çağırır. Aynı süreçteki iki gerçek koşu artık depoyu paylaşmaz (`tests/integration/test_same_process_runs.py`).
-7. F3 için iki çelişkili kaydı aynı gözlemciler almalı: `adversary.json` içinde ikisinin de `recipients` alanı A ve B'yi kapsamalı.
-8. **Koşu bitene kadar ulaşmayan kayıt raporlanmıyor.** Yol hiç açılmazsa veya hesaplanan varış zamanı koşu sonuna denk gelir ya da onu aşarsa kayıt değerlendirmeye girmez. `RunEnd` yalnız ulaşmayan komutları listeler. Kayıtları eklemek replay şemasını değiştirir ve Berkan ile onay gerektirir.
+7. F3 için iki çelişkili kaydı aynı gözlemciler almalı: `adversary.json` içinde ikisinin de `recipients` alanı A ve B'yi kapsar; C çifti birleşmede alır.
+8. **Karara bağlandı (sözleşme v0.3, karar 5):** `RunEnd.payload.undelivered_records` koşu sonuna kadar hedefine ulaşmayan kayıtları listeler; liste boş değilse CLI uyarır. Referans koşuda liste boştur.
 9. **Karara bağlandı:** `main` artık Python düzenini anlatıyor (`README.md`, `docs/development.md`); C++/ns-3 yerleşimi bu demonun kapsamında değil.

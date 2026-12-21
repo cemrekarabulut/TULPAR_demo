@@ -72,6 +72,5 @@ Linux, Python 3.12, pytest 9.1.1, liboqs 0.17.0.
 
 ## Bilinen eksikler
 
-- `DigestMismatch` olayında eş kimliği yok; runner `reconcile`'a vermiyor.
-- Evidence olaylarının yük alanları şemada henüz dondurulmadı.
-- Windows'ta liboqs kurulumu denenmedi (Git, CMake ve C derleyicisi gerekir).
+- Sözleşme v0.3 ile kapandı: `reconcile` eşi alır ve `DigestMismatch`/`PullDone` öznesi eştir; evidence olaylarının yükleri dondurulmuştur.
+- Windows'ta liboqs, Visual Studio'nun CMake'i ve MSVC ile `~/_oqs` altına derlendi (yaklaşık 1,3 dakika); WSL'de derleyicisiz kurulum `zig cc` ile yapıldı. Adımlar `DEMO_RUNBOOK.md`'de.
