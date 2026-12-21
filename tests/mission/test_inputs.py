@@ -57,6 +57,14 @@ def test_invalid_observation_input(patch):
         validate_observations(rows)
 
 
+def test_common_cause_may_be_left_out():
+    """Contract v0.3 decision 2: data/policy.json decides the common cause; the field is optional."""
+    rows = build_observations()
+    for row in rows:
+        row.pop("commonCause")
+    validate_observations(rows)
+
+
 def test_sensor_fields_are_left_to_the_policy():
     """profile and modality come from data/policy.json; the generator never writes them."""
     rows = build_observations()

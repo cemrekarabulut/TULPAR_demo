@@ -5,10 +5,12 @@ from pathlib import Path
 
 from .commands import CommandCard, GROUPS, PLATFORMS, identifiers, logical_time, parse_card, text_field
 
-OBSERVATION_FIELDS = {"obsId", "t", "observer", "claim", "value", "commonCause"}
-# The sensor fields are optional: engine.security reads the observer's profile and modality from
-# data/policy.json and rejects a record whose fields differ from it (docs/contract.md, Girdiler).
-OPTIONAL_FIELDS = {"recipients", "profile", "modality"}
+OBSERVATION_FIELDS = {"obsId", "t", "observer", "claim", "value"}
+# The sensor fields and commonCause are optional: engine.security reads the observer's profile,
+# modality and common cause from data/policy.json and rejects a record whose fields differ from it
+# (docs/contract.md, decisions 2 and v0.3). The generator still writes commonCause, null or the
+# policy's tag, so the K1 shared feed is visible in the input file.
+OPTIONAL_FIELDS = {"recipients", "profile", "modality", "commonCause"}
 VALUES = {"D", "N", "U"}
 
 
@@ -61,7 +63,7 @@ def validate_observations(rows: object) -> None:
         for key in ("profile", "modality"):
             if key in row:
                 text_field(row[key], key)
-        if row["commonCause"] is not None:
+        if row.get("commonCause") is not None:
             text_field(row["commonCause"], "commonCause")
         if "recipients" in row:
             identifiers(row["recipients"], "recipients", PLATFORMS | GROUPS.keys() | {"ALL"})

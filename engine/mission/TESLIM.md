@@ -27,18 +27,21 @@ python -m pytest -p no:cacheprovider -q -rs tests/mission tests/integration
 python scripts/check_docs.py
 ```
 
-Python 3.13.5 ve pytest 9.2.0 ile 56 test geçti. Taban commit'inde henüz bulunmayan modüllere veya girdilere bağlı 17 ortak test atlandı. Depo belge kontrolü geçti. Python 3.12 üzerinde çalıştırma bekliyor.
+İlk teslimde Python 3.13.5 ve pytest 9.2.0 ile 56 test geçmiş, taban commit'inde olmayan modüllere bağlı 17 ortak test atlanmıştı. Entegrasyon dalında (sözleşme v0.3) aynı komutlar Python 3.12.14 ve pytest 9.1.1 ile çalıştırıldı: `gen_observations` girdiyi değiştirmedi, 104 test geçti, atlanan yok; belge kontrolü geçti.
 
 | Kabul | Doğrulanan kapsam |
 | --- | --- |
-| T08 desteği | Test doğrulama sonucu reddedildiğinde görev etkisi yok. Gerçek iki imza doğrulaması bekliyor. |
+| T08 desteği | Reddedilen komutun görev etkisi yok. Gerçek ML-DSA-87 iki imza doğrulaması gerçek koşuda: DP2 A grubunda `CommandRejected`, `CommandApplied` ve `TaskStatus` yok (`test_2320_single_signed_hold_rejected_everywhere`). |
 | T09 | B grubundaki yedi alıcı ayrı değerlendiriliyor. Süren devriye devam ediyor. UAV-6’nın 23:30 başlangıcı erteleniyor, süresi içinde ulaşan RESUME ile başlıyor. |
 | T10 | Tekrarlanan komut aynı alıcıda tek uygulama olayı ve tek etki üretiyor. |
-| T12 desteği | Test LSC yanıtlarıyla ABORT, bekleme, tekrar ve dönüş durumları doğrulandı. Gerçek LSC kararı ve konum takibi bekliyor. |
+| T12 desteği | ABORT, bekleme, tekrar ve dönüş durumları; gerçek koşuda USV-7'nin ilk LSC isteği reddedilir, yasak bölge sonrasında kabul edilir (`test_dp4_abort_return_waits_for_the_no_go_zone`). |
 | X01 ve X02 desteği | Girdi biçimi, kimlikler, zaman, alıcı kapsamı ve iki ayrı süreçte bayt düzeyinde aynı gözlem çıktısı doğrulandı. Ortak şema onayı bekliyor. |
 
-## Ekipçe doğrulanacak noktalar
+## Kararlar
 
-- Taslakta komut süresinin başlangıcı açık. Bu pakette süre komutun düzenlenme zamanından başlar. Freeze anı süre sonuna eşitse komut uygulanmaz. RESUME süresi kabul penceresidir. Geçerli RESUME hedef HOLD’u kaldırır. PDF’de süresi belirtilmeyen tek imzalı DP2 kartı, yapısal olarak geçerli bir doğrulama girdisi oluşturmak için DP1 ile aynı süreyi kullanır.
-- Kart imzacı alanları, `commonCause` kaynağı ve mission olay yüklerinin kesin şeması v0.2 kararlarıdır. `FEED-7` ve kriz gözlemleri kaynak plandandır. Ayrıntı verilmeyen profiller, arka plan gözlemleri ve 400 cm/s dönüş hızı sentetik demo seçimleridir.
-- Tam koşu, gerçek runner, kripto ve LSC bağlandıktan sonra doğrulanmalı.
+Bu notta "ekipçe doğrulanacak" diye bırakılan varsayımlar sözleşme v0.3'te karara bağlandı ([docs/contract.md, Kararlar](../../docs/contract.md#kararlar-v03)):
+
+- Komut süresi kartın `t` anında başlar; Freeze anı süre sonuna eşitse komut uygulanmaz. RESUME süresi kabul penceresidir ve geçerli RESUME hedef HOLD'u kaldırır. Tek imzalı DP2, DP1 gibi 600 s alır (karar 4).
+- `commonCause` politikadan gelir; gözlemdeki alan isteğe bağlıdır. `FEED-7` RSD-OBS-03d dışında bir demo uzantısıdır (karar 2). Kart imzacıları v0.2'de, mission olay yükleri v0.3'te donduruldu (karar 9).
+- 13:00'teki C2 IR gözlemi UAV-7'den gelir (karar 8). Ayrıntı verilmeyen profiller, arka plan gözlemleri ve 400 cm/s dönüş hızı sentetik demo seçimleridir.
+- Tam koşu gerçek runner, kripto ve LSC ile doğrulandı: `tests/integration/test_plan_scenes.py`.
