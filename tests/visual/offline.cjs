@@ -31,7 +31,14 @@ async function main() {
     const selectFile = (selector, file) => page.setInputFiles(selector, file);
     const text = selector => page.textContent(selector);
     const jump = n => page.locator("#plan-bookmarks button").nth(n - 1).click();
-    const screenshot = name => page.screenshot({path: "out/preview/" + name + ".png"});
+    const screenshot = async name => {
+      if (["panel-k1", "panel-t15"].includes(name)) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const box = await page.locator("#llr-value").boundingBox();
+        assert(box && box.y >= 0 && box.y + box.height < page.viewportSize().height);
+      }
+      await page.screenshot({path: "out/preview/" + name + ".png", animations: "disabled"});
+    };
     await selectFile("#file-input", replay);
     await page.waitForSelector("#trust-matrix td");
     assert((await text("#run-bar")).includes("RunId " + runId));
@@ -90,6 +97,14 @@ async function main() {
     assert(await page.isHidden("#ab-badge"));
     await jump(1);
     await screenshot("panel-t15");
+    const ids = await page.locator("#local-observer option").allTextContents();
+    assert.equal(ids.length, 19);
+    for (const id of ids) {
+      await page.selectOption("#local-observer", id);
+      assert.equal(await text("#llr-value"), "-8832", id);
+      assert.equal(await text("#claim-class"), "Reported", id);
+    }
+    console.log("T15 panel PASS · 19 observers");
     for (const broken of ["{", '{"seq":3}', "", Buffer.from([255])]) {
       await selectFile("#file-input", {name:"broken.jsonl", mimeType:"text/plain", buffer:Buffer.from(broken)});
       await page.waitForSelector("#problems:not([hidden])");
