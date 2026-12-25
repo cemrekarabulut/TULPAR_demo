@@ -1,0 +1,38 @@
+[
+  {
+    "commandId": "DP1",
+    "t": 1380000,
+    "source": "scripted_demo",
+    "action": "HOLD",
+    "recipients": ["B"],
+    "durationMs": 600000,
+    "signers": ["OP-1", "OP-2"]
+  },
+  {
+    "commandId": "DP2",
+    "t": 1400000,
+    "source": "scripted_demo",
+    "action": "HOLD",
+    "recipients": ["A"],
+    "durationMs": 600000,
+    "signers": ["OP-1"]
+  },
+  {
+    "commandId": "DP3",
+    "t": 1530000,
+    "source": "scripted_demo",
+    "action": "RESUME",
+    "recipients": ["B"],
+    "durationMs": 120000,
+    "releasesCommandId": "DP1",
+    "signers": ["OP-1", "OP-2"]
+  },
+  {
+    "commandId": "DP4",
+    "t": 1620000,
+    "source": "scripted_demo",
+    "action": "ABORT",
+    "recipients": ["USV-7"],
+    "signers": ["OP-1", "OP-2"]
+  }
+]
